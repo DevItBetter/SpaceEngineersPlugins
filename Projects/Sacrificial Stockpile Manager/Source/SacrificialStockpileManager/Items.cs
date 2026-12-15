@@ -193,9 +193,36 @@ internal static class Items
 	}
 
 	/// <summary>
+	/// True for a block's component bundle: the Large Blocks and Small Blocks tabs of an assembler's production screen
+	/// offer one per block (MyDefinitionManager.PrepareBlockBlueprints builds them as composite blueprints of the
+	/// components' own blueprints), and one run makes every component of that block. Those tabs come before Components
+	/// in the large assembler's blueprint classes, so a lookup that takes the first blueprint making an item would
+	/// order slide doors for small tubes. Block blueprint definitions count too: they make a block, not an item.
+	/// </summary>
+	public static bool IsBlockBundle(MyBlueprintDefinitionBase blueprint)
+	{
+		return blueprint is MyCompositeBlueprintDefinition || blueprint is MyBlockBlueprintDefinition;
+	}
+
+	/// <summary>
+	/// How well a blueprint suits making the item, lower is better: 0 for the one the game itself uses for it
+	/// (<see cref="Blueprint"/>), 1 for another blueprint that makes only the item, 2 for one that makes other
+	/// things too. Block bundles are never picked; see <see cref="IsBlockBundle"/>.
+	/// </summary>
+	private static int BlueprintRank(MyBlueprintDefinitionBase blueprint, string key)
+	{
+		if (blueprint == Blueprint(key))
+		{
+			return 0;
+		}
+		return blueprint.Results != null && blueprint.Results.Length == 1 ? 1 : 2;
+	}
+
+	/// <summary>
 	/// The blueprint one of these assemblers can be ordered to make the item with, the way the production screen
-	/// offers it: a public item, a public and enabled blueprint, in one of the assembler's blueprint classes. Null
-	/// when none of them can, admin-only and disabled blueprints included.
+	/// offers it: a public item, a public and enabled blueprint, in one of the assembler's blueprint classes. The
+	/// game's own blueprint for the item comes first, then one that makes only the item, and block bundles never
+	/// (see <see cref="IsBlockBundle"/>). Null when none of them can, admin-only and disabled blueprints included.
 	/// </summary>
 	public static MyBlueprintDefinitionBase BuildableBlueprint(string key, IEnumerable<MyProductionBlock> assemblers)
 	{
@@ -203,6 +230,8 @@ internal static class Items
 		{
 			return null;
 		}
+		MyBlueprintDefinitionBase best = null;
+		int bestRank = int.MaxValue;
 		foreach (MyProductionBlock assembler in assemblers)
 		{
 			if (assembler == null || assembler.Closed || !(assembler.BlockDefinition is MyProductionBlockDefinition definition) || definition.BlueprintClasses == null)
@@ -213,14 +242,24 @@ internal static class Items
 			{
 				foreach (MyBlueprintDefinitionBase blueprint in blueprintClass)
 				{
-					if (Offered(blueprint) && MakesOf(blueprint, key) > 0.0 && assembler.CanUseBlueprint(blueprint))
+					if (IsBlockBundle(blueprint) || !Offered(blueprint) || MakesOf(blueprint, key) <= 0.0 || !assembler.CanUseBlueprint(blueprint))
+					{
+						continue;
+					}
+					int rank = BlueprintRank(blueprint, key);
+					if (rank == 0)
 					{
 						return blueprint;
+					}
+					if (rank < bestRank)
+					{
+						best = blueprint;
+						bestRank = rank;
 					}
 				}
 			}
 		}
-		return null;
+		return best;
 	}
 
 	/// <summary>
@@ -243,8 +282,8 @@ internal static class Items
 		return choices;
 	}
 
-	// Per item, every blueprint in a public assembler type's classes that makes it. Whether one is offered is checked on
-	// each lookup, so the answer follows the definitions as they are now.
+	// Per item, every blueprint in a public assembler type's classes that makes it, block bundles left out. Whether one
+	// is offered is checked on each lookup, so the answer follows the definitions as they are now.
 	private static Dictionary<string, List<MyBlueprintDefinitionBase>> s_offered;
 
 	/// <summary>
@@ -266,7 +305,7 @@ internal static class Items
 				{
 					foreach (MyBlueprintDefinitionBase blueprint in blueprintClass)
 					{
-						if (blueprint?.Results == null)
+						if (blueprint?.Results == null || IsBlockBundle(blueprint))
 						{
 							continue;
 						}
@@ -287,7 +326,10 @@ internal static class Items
 				}
 			}
 		}
-		return Definition(key)?.Public == true && s_offered.TryGetValue(key, out List<MyBlueprintDefinitionBase> found) ? found.FirstOrDefault(Offered) : null;
+		// The same order as BuildableBlueprint: the game's own blueprint first, then one that makes only the item.
+		return Definition(key)?.Public == true && s_offered.TryGetValue(key, out List<MyBlueprintDefinitionBase> found)
+			? found.Where(Offered).OrderBy(b => BlueprintRank(b, key)).FirstOrDefault()
+			: null;
 	}
 
 	/// <summary>How many of the item one run of the blueprint makes (1 for vanilla components).</summary>
