@@ -1,5 +1,7 @@
 # Sacrificial Stockpile Manager
 
+> **Modified version.** This branch of [DevItBetter/SpaceEngineersPlugins](https://github.com/DevItBetter/SpaceEngineersPlugins/tree/ssm-shared-settings) changes [scotlandsyard's plugin](https://github.com/scotlandsyard/SpaceEngineersPlugins) (December 2026): settings can be shared with the host's faction in multiplayer, and autocraft never queues a block's component bundle. To install it, add a Remote Plugin source in Pulsar (user `DevItBetter`, repo `SpaceEngineersPlugins`, branch `ssm-shared-settings`, file `PluginHub.xml`) and turn off the Plugin Hub version.
+
 A client-side Pulsar plugin for inventory management and auto-restocking. It takes ideas from inventory scripts such as Isy's Inventory Manager, Mamba Inventory Manager, GOAT Sorter and iBex, but everything is set up in an in-game menu instead of block names or Custom Data:
 
 - Shows the inventory of every ship and station you own, including ones that aren't loaded right now (as they were when last in range).
