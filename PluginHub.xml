@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PluginData xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xsi:type="GitHubPlugin">
+  <Id>DevItBetter/SpaceEngineersPlugins</Id>
+  <FriendlyName>Sacrificial Stockpile Manager (shared settings)</FriendlyName>
+  <Author>scotlandsyard, modified by DevItBetter</Author>
+  <Tooltip>Sacrificial Stockpile Manager with settings shared by the host's faction.</Tooltip>
+  <Description>A modified version of scotlandsyard's Sacrificial Stockpile Manager. In a hosted game, the host can share one set of settings with their faction. Turn off the normal Sacrificial Stockpile Manager when this is on.</Description>
+  <Commit>656c74a755822e7011dabb541e978e70ce4d1cb4</Commit>
+  <SourceDirectories>
+    <Directory>Projects/Sacrificial Stockpile Manager/Source/</Directory>
+    <Directory>Shared/</Directory>
+  </SourceDirectories>
+</PluginData>
