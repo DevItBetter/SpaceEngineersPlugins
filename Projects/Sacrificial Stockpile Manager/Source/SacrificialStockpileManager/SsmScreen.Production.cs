@@ -331,7 +331,7 @@ public partial class SsmScreen
 		{
 			return false;
 		}
-		ShowMessage($"Not changed: you're too far from {name}, so the server would refuse it. Move closer or link an antenna.", WarningColor);
+		ShowMessage($"Not changed: you're too far from {name}. Move closer or link an antenna.", WarningColor);
 		return true;
 	}
 

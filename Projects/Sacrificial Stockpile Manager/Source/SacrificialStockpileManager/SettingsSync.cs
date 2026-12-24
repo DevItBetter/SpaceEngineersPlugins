@@ -34,7 +34,9 @@ internal static class SettingsSync
 		/// <summary>Host to player: not shared (any more).</summary>
 		Off,
 		/// <summary>Player to host: Sort now, or with the flag Unload docked ships.</summary>
-		OneShot
+		OneShot,
+		/// <summary>Host to player: how an unload of theirs went. First value: grid and notice, the rest log lines; the flag marks a problem.</summary>
+		Notice
 	}
 
 	private const ushort Channel = 47653;
@@ -188,6 +190,17 @@ internal static class SettingsSync
 		SendToHost(Message.OneShot, unload, new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>(construct.Key.ToString(CultureInfo.InvariantCulture), null) });
 	}
 
+	/// <summary>Host: shows a player how an unload went, on their screen and in their log of the grid.</summary>
+	public static void Tell(ulong player, Construct construct, string notice, bool problem, IEnumerable<string> log)
+	{
+		if (Hosting && s_followers.Contains(player))
+		{
+			List<KeyValuePair<string, string>> values = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>(construct.Key.ToString(CultureInfo.InvariantCulture), notice) };
+			values.AddRange(log.Select(l => new KeyValuePair<string, string>(l, null)));
+			Send(player, Message.Notice, problem, values);
+		}
+	}
+
 	/// <summary>Called whenever settings were saved: passes on what this player changed.</summary>
 	public static void OnSaved()
 	{
@@ -286,7 +299,7 @@ internal static class SettingsSync
 				if (construct != null)
 				{
 					construct.AddLog($"{NameOf(sender)} asked for {(flag ? "Unload docked ships" : "Sort now")}");
-					session.StartOneShot(construct, flag);
+					session.StartOneShot(construct, flag, sender);
 				}
 			}
 			break;
@@ -324,6 +337,17 @@ internal static class SettingsSync
 			{
 				Store.ApplyShared(values);
 				LastChange = $"changed {DateTime.Now:HH:mm}";
+			}
+			break;
+		case Message.Notice:
+			if (Following && values.Count > 0)
+			{
+				Notices.Show(values[0].Value ?? "", flag ? 8000 : 3000, flag ? VRage.Game.MyFontEnum.Red : VRage.Game.MyFontEnum.White);
+				Construct about = long.TryParse(values[0].Key, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long aboutGrid) ? SsmSession.Instance?.Constructs.FirstOrDefault(c => c.Snapshot != null && c.Snapshot.GridIds.Contains(aboutGrid)) : null;
+				foreach (KeyValuePair<string, string> line in values.Skip(1))
+				{
+					about?.AddLog(line.Key);
+				}
 			}
 			break;
 		case Message.Off:

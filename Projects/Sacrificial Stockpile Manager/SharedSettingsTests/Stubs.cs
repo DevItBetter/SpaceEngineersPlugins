@@ -16,5 +16,7 @@ namespace SacrificialStockpileManager
 	internal static class Items
 	{
 		public static Dictionary<string, double> Decode(string text) => new Dictionary<string, double>();
+
+		public static string Category(string key) => key.Split('/')[0];
 	}
 }

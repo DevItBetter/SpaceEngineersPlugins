@@ -34,6 +34,9 @@ internal class StockEngine
 
 	private const double NotConnectedSeconds = 30.0;
 
+	/// <summary>From a docked ship: as long as an unload can take, so on a big base the checks get through every container. An unload starts afresh.</summary>
+	private const double NotConnectedDockedSeconds = 130.0;
+
 	/// <summary>How long items sent to a docked ship count as coming for its autocraft: the server's reply plus a little.</summary>
 	private const double InboundSeconds = 8.0;
 
@@ -197,6 +200,15 @@ internal class StockEngine
 	/// <summary>Transfers sent by this pass's docked-ship unload.</summary>
 	public int UnloadTransfers { get; private set; }
 
+	/// <summary>Whether this pass's docked-ship unload ran out of transfers before it went through every item.</summary>
+	public bool UnloadCut { get; private set; }
+
+	/// <summary>What this pass's docked-ship unload couldn't move: ship (unit) and item key to why. Only complete when <see cref="UnloadCut"/> is false.</summary>
+	public Dictionary<KeyValuePair<long, string>, string> UnloadLeft { get; } = new Dictionary<KeyValuePair<long, string>, string>();
+
+	/// <summary>Set when the pass ran out of conveyor checks, so a "not connected" may only mean "not checked yet".</summary>
+	private bool _checksCut;
+
 	/// <summary>
 	/// Runs one pass. Items only move when the grid's Automation is on or a Sort now is running; otherwise the pass
 	/// only works out the warnings. An Unload docked ships request moves the docked cargo either way.
@@ -257,7 +269,7 @@ internal class StockEngine
 	}
 
 	/// <summary>
-	/// Moves the cargo of docked ships (their cargo containers, connectors and collectors with role Auto, Storage or
+	/// Moves the cargo of docked ships (their cargo containers, connectors, collectors, drills, grinders and sorters with role Auto, Storage or
 	/// Intake) into this grid's storage. Stock and Manual blocks keep theirs, a block's minimum stays, and blocks that
 	/// aren't yours aren't touched (they aren't in the pass at all).
 	/// </summary>
@@ -266,7 +278,9 @@ internal class StockEngine
 		bool move = _move;
 		_move = true;
 		int before = _transfers;
-		foreach (Inv source in _inventories.Where(i => !i.IsOutput && i.Block.Docked && (i.Block.Kind == BlockKind.Cargo || i.Block.Kind == BlockKind.Connector || i.Block.Kind == BlockKind.Collector)).ToList())
+		// Unload on dock empties only the ship that docked; the button empties every docked ship.
+		HashSet<long> units = _construct.UnloadUnits;
+		foreach (Inv source in _inventories.Where(i => !i.IsOutput && i.Block.Docked && (units == null || units.Contains(i.Block.Unit)) && Unloads(i.Block)).ToList())
 		{
 			BlockRole role = source.Block.Rules?.Role ?? BlockRole.Auto;
 			if (role == BlockRole.Stock || role == BlockRole.Manual)
@@ -277,7 +291,13 @@ internal class StockEngine
 			{
 				if (!Budget)
 				{
+					UnloadCut = true;
 					break;
+				}
+				// Unload filters: the ship's Unload only and this grid's Take only (empty: everything).
+				if (!GridRules.Allows(UnitRules(source.Block.Unit)?.UnloadOnly, key) || !GridRules.Allows(_coreRules?.TakeOnly, key))
+				{
+					continue;
 				}
 				ItemLimit limit = source.Block.Limit(key);
 				double amount = Have(source, key) - (limit != null && limit.HasMin ? limit.Min : 0.0);
@@ -287,11 +307,66 @@ internal class StockEngine
 				{
 					amount = Math.Min(amount, UnitHave(source.Block.Unit, key) - quota.Min);
 				}
-				Put(source, key, amount, 1);
+				_checksCut = false;
+				double sent = Put(source, key, amount, 1);
+				if (_checksCut)
+				{
+					// Not every container was checked: the next pass goes on from here.
+					UnloadCut = true;
+				}
+				else if (Budget && amount - sent > Epsilon && !(source.Block.Block is Sandbox.ModAPI.Ingame.IMyShipConnector { ThrowOut: true }))
+				{
+					// (What sits in an ejector is on its way out.)
+					UnloadLeft[new KeyValuePair<long, string>(source.Block.Unit, key)] = WhyLeft(source, key);
+				}
 			}
 		}
 		UnloadTransfers = _transfers - before;
 		_move = move;
+	}
+
+	/// <summary>The blocks of a docked ship that hold cargo on its way somewhere. Not welders, cockpits, weapons or machines: they use what they hold.</summary>
+	private static bool Unloads(LiveBlock block)
+	{
+		return block.Kind == BlockKind.Cargo || block.Kind == BlockKind.Connector || block.Kind == BlockKind.Collector
+			|| (block.Kind != BlockKind.Weapon && (block.Block is Sandbox.ModAPI.Ingame.IMyShipDrill || block.Block is Sandbox.ModAPI.Ingame.IMyShipGrinder || block.Block is Sandbox.ModAPI.Ingame.IMyConveyorSorter));
+	}
+
+	public const string TooBig = "too big for small conveyors";
+
+	public const string NoPath = "no conveyor path to storage";
+
+	public const string NoRoom = "no room in storage";
+
+	/// <summary>Why an item stayed on a docked ship, after every container was tried.</summary>
+	private string WhyLeft(Inv source, string key)
+	{
+		if (!Items.TryParse(key, out MyDefinitionId id))
+		{
+			return NoPath;
+		}
+		List<Inv> takers = _storage.Where(d => !d.Block.Docked && Tier(d.Block, key) >= 1 && d.Inventory.CheckConstraint(id)).ToList();
+		if (takers.Any(d => s_connections.TryGetValue(source.Block.Block.EntityId + ":" + source.Index + ">" + d.Block.Block.EntityId + ":" + d.Index + ":" + key, out KeyValuePair<bool, double> known) && known.Key))
+		{
+			return NoRoom;
+		}
+		List<Inv> free = takers.Where(d => Fits(d, key, id) > Epsilon).ToList();
+		if (free.Count == 0)
+		{
+			return NoRoom;
+		}
+		// The game only lets an item over 25 cm through large conveyors. If something small gets through, that's what stops it.
+		return NeedsLargeConveyor(id) && free.Take(5).Any(d => ((IMyInventory)source.Inventory).CanTransferItemTo(d.Inventory, SmallItem)) ? TooBig : NoPath;
+	}
+
+	private static readonly MyDefinitionId SmallItem = new MyDefinitionId(typeof(VRage.Game.MyObjectBuilder_Ingot), "Iron");
+
+	/// <summary>The game's own rule (MyGridConveyorSystem.NeedsLargeTube, which is private).</summary>
+	private static bool NeedsLargeConveyor(MyDefinitionId id)
+	{
+		return id.TypeId != typeof(VRage.Game.MyObjectBuilder_PhysicalGunObject)
+			&& Sandbox.Definitions.MyDefinitionManager.Static.TryGetPhysicalItemDefinition(id, out Sandbox.Definitions.MyPhysicalItemDefinition item)
+			&& item.Size.AbsMax() > 0.25f;
 	}
 
 	/// <summary>Forgets the remembered conveyor checks, for when grids dock, undock or merge.</summary>
@@ -471,11 +546,12 @@ internal class StockEngine
 		}
 		if (_checks >= MaxConnectionChecks)
 		{
+			_checksCut = true;
 			return false;
 		}
 		_checks++;
 		bool connected = ((IMyInventory)source.Inventory).CanTransferItemTo(destination.Inventory, id);
-		s_connections[cacheKey] = new KeyValuePair<bool, double>(connected, _now + (connected ? ConnectedSeconds : NotConnectedSeconds));
+		s_connections[cacheKey] = new KeyValuePair<bool, double>(connected, _now + (connected ? ConnectedSeconds : source.Block.Docked ? NotConnectedDockedSeconds : NotConnectedSeconds));
 		return connected;
 	}
 

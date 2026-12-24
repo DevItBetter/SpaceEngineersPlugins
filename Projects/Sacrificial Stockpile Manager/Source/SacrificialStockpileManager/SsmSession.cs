@@ -119,6 +119,8 @@ public class SsmSession : MySessionComponentBase
 			Store.Load();
 			SettingsSync.Start();
 			ShepherdLink.Reset();
+			DockUnload.Reset();
+			WeaponAmmo.Load();
 			_menuAction = new MyTerminalAction<MyTerminalBlock>(MenuActionId, new StringBuilder("Stockpile Manager"), block => OpenMenu(block), "Textures\\GUI\\Icons\\Actions\\Start.dds")
 			{
 				ValidForGroups = false
@@ -165,6 +167,8 @@ public class SsmSession : MySessionComponentBase
 		Detach(SsmScreen.ForgetOpen);
 		Detach(Items.ResetCaches);
 		Detach(BlockBill.ResetCaches);
+		Detach(DockUnload.Reset);
+		Detach(WeaponAmmo.Unload);
 		if (_started)
 		{
 			// Only saved after a complete start, so a failed load can't overwrite the stored settings.
@@ -294,7 +298,7 @@ public class SsmSession : MySessionComponentBase
 	}
 
 	/// <summary>Starts a Sort now or Unload docked ships. When the unload goes to SHEPHERD's unloadShip, returns what to tell the player, else null.</summary>
-	internal string StartOneShot(Construct construct, bool unload)
+	internal string StartOneShot(Construct construct, bool unload, ulong player = 0)
 	{
 		string name = construct.MainGrid?.CustomName ?? "grid";
 		if (unload && !construct.Blocks.Any(b => b.Docked && !b.NotYours))
@@ -315,6 +319,14 @@ public class SsmSession : MySessionComponentBase
 		if (unload)
 		{
 			string notice = null;
+			GridRules gridRules = Store.GridRules(construct.Snapshot);
+			if (construct.Shepherd?.TakesUnload(gridRules) == true && DockUnload.Filtered(construct, gridRules, construct.Units.Keys.Where(u => u != construct.CoreUnit)))
+			{
+				// SHEPHERD's unloadShip empties every docked ship whole: it can't keep to an unload filter.
+				construct.AddLog("Unload docked ships: not run, an unload filter is set and SHEPHERD's unloadShip can't filter");
+				Notices.Show(Notices.ShepherdNotRun(), 6000, MyFontEnum.Red);
+				return "Not unloaded: an unload filter is set (Unload filter view), and SHEPHERD's unloadShip can't filter. Clear the filter, or use SHEPHERD's reserves and categories.";
+			}
 			string shepherd = construct.Shepherd?.RunUnloadShip(construct, Store.GridRules(construct.Snapshot), Now, out notice);
 			if (shepherd != null)
 			{
@@ -335,8 +347,12 @@ public class SsmSession : MySessionComponentBase
 				}
 				return Notices.ForWindow(notice);
 			}
+			construct.UnloadFor.Add(player != 0 ? player : MyAPIGateway.Session?.Player?.SteamUserId ?? 0);
 			UnloadDocked(construct);
-			Notices.Show(Notices.Unloading(name), 3000);
+			if (player == 0)
+			{
+				Notices.Show(Notices.Unloading(name), 3000);
+			}
 		}
 		else
 		{
@@ -646,6 +662,8 @@ public class SsmSession : MySessionComponentBase
 		}
 		construct.Refresh();
 		CheckShepherd(construct);
+		DockUnload.Check(this, construct, now);
+		WeaponAmmo.Update(construct, now);
 		bool viewed = construct.Key == ViewedKey || construct.Snapshot?.DockedShips?.Any(d => d.Key == ViewedKey) == true;
 		construct.NextRefresh = now + (viewed ? ViewedRefreshSeconds : RefreshSeconds);
 	}
@@ -728,6 +746,7 @@ public class SsmSession : MySessionComponentBase
 			construct.AddLog("Sort now / unload stopped: " + construct.ReachNote);
 			construct.RunOnceUntil = 0.0;
 			construct.UnloadUntil = 0.0;
+			construct.UnloadUnits = null;
 			construct.OneShotSorted = 0.0;
 			oneShot = false;
 		}
@@ -799,12 +818,33 @@ public class SsmSession : MySessionComponentBase
 	/// <summary>Moves the cargo of ships docked to this grid into its storage, until there's nothing left to move.</summary>
 	internal void UnloadDocked(Construct construct)
 	{
+		UnloadDocked(construct, null, null);
+	}
+
+	/// <summary>The same for one docked ship (<paramref name="unit"/>), from Unload on dock; null unloads them all.</summary>
+	internal void UnloadDocked(Construct construct, long? unit, string ship)
+	{
 		if (construct == null)
 		{
 			return;
 		}
+		if (unit == null)
+		{
+			construct.UnloadUnits = null;
+		}
+		else if (construct.UnloadUntil <= 0.0 || construct.UnloadUnits != null)
+		{
+			// An unload of every docked ship that's still running already covers this one.
+			construct.UnloadUnits ??= new HashSet<long>();
+			construct.UnloadUnits.Add(unit.Value);
+		}
+		if (construct.UnloadUntil <= 0.0)
+		{
+			// The conveyors may have been changed since the last try.
+			StockEngine.ForgetConnections();
+		}
 		construct.UnloadUntil = Now + OneShotSeconds;
-		construct.AddLog("Unload docked ships: started");
+		construct.AddLog(unit == null ? "Unload docked ships: started" : $"Unload on dock: unloading {ship}");
 		RunNow(construct);
 	}
 
@@ -816,11 +856,46 @@ public class SsmSession : MySessionComponentBase
 			construct.AddLog(now >= construct.RunOnceUntil ? "Sort now: stopped after 2 minutes; run it again to continue" : "Sort now: finished, nothing left to move");
 			construct.RunOnceUntil = 0.0;
 		}
-		if (construct.UnloadUntil > 0.0 && (now >= construct.UnloadUntil || engine.UnloadTransfers == 0))
+		// Unload on dock ends after its first full pass, so cargo loaded right after it stays on the ship.
+		if (construct.UnloadUntil > 0.0 && (now >= construct.UnloadUntil || (!engine.UnloadCut && (engine.UnloadTransfers == 0 || construct.UnloadUnits != null))))
 		{
-			construct.AddLog(now >= construct.UnloadUntil ? "Unload docked ships: stopped after 2 minutes; run it again to continue" : "Unload docked ships: finished");
+			bool stopped = now >= construct.UnloadUntil;
+			construct.AddLog(stopped ? "Unload docked ships: stopped after 2 minutes; run it again to continue" : engine.UnloadLeft.Count > 0 ? "Unload docked ships: finished, some cargo couldn't be moved" : "Unload docked ships: finished");
+			ReportLeft(construct, engine, stopped);
 			construct.UnloadUntil = 0.0;
+			construct.UnloadUnits = null;
 		}
+	}
+
+	/// <summary>Tells whoever the unload was for what stayed on the ship and why, on screen and in the grid's log.</summary>
+	private static void ReportLeft(Construct construct, StockEngine engine, bool stopped)
+	{
+		List<string> lines = engine.UnloadLeft.GroupBy(l => new KeyValuePair<long, string>(l.Key.Key, l.Value)).OrderByDescending(g => g.Count())
+			.Select(g => $"Left on {construct.Snapshot?.DockedShips?.FirstOrDefault(d => d.Unit == g.Key.Key)?.Name ?? "the ship"}, {g.Key.Value}: {string.Join(", ", g.Select(i => Items.Name(i.Key.Value)).OrderBy(n => n))}").ToList();
+		foreach (string line in lines)
+		{
+			construct.AddLog(line);
+		}
+		string notice = engine.UnloadLeft.Count > 0 ? Notices.CargoLeft(engine.UnloadLeft.Values.GroupBy(v => v).OrderByDescending(g => g.Count()).First().Key)
+			: stopped ? Notices.UnloadStopped() : Notices.Unloaded(construct.MainGrid?.CustomName);
+		bool problem = engine.UnloadLeft.Count > 0 || stopped;
+		if (engine.UnloadLeft.Count > 0 && construct.DockUnloadNote != null && construct.UnloadUnits != null)
+		{
+			construct.DockUnloadNote += $", some cargo left (see the Log)";
+		}
+		ulong me = MyAPIGateway.Session?.Player?.SteamUserId ?? 0;
+		foreach (ulong player in construct.UnloadFor)
+		{
+			if (player != me)
+			{
+				SettingsSync.Tell(player, construct, notice, problem, lines);
+			}
+		}
+		if (construct.UnloadFor.Count == 0 || construct.UnloadFor.Contains(me))
+		{
+			Notices.Show(notice, problem ? 8000 : 3000, problem ? MyFontEnum.Red : MyFontEnum.White);
+		}
+		construct.UnloadFor.Clear();
 	}
 
 	/// <summary>The loaded grid the player is controlling or standing nearest to.</summary>

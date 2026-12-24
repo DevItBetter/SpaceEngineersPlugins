@@ -70,7 +70,7 @@ internal static class Reach
 		}
 		if (character == null || character.Closed)
 		{
-			note = "Paused: you have no character right now (the server only accepts requests from one).";
+			note = "Paused: you have no character right now.";
 			return false;
 		}
 		List<IMyCubeGrid> group = new List<IMyCubeGrid>();
@@ -92,7 +92,7 @@ internal static class Reach
 		{
 			return true;
 		}
-		note = $"Paused: you're more than {allowed:0} m from {construct.MainGrid.CustomName} and not linked to it by antenna, so the server would refuse every request. Move closer or link an antenna.";
+		note = $"Paused: you're more than {allowed:0} m from {construct.MainGrid.CustomName} and not linked to it by antenna. Move closer or link an antenna.";
 		return false;
 	}
 

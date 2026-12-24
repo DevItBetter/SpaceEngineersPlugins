@@ -25,6 +25,13 @@ internal static class Notices
 
 	public static string Unloading(string grid) => Named("unloading docked ships into ", grid);
 
+	public static string Unloaded(string grid) => Named("ship unloaded into ", grid);
+
+	public static string UnloadStopped() => Prefix + "still unloading; run it again to go on";
+
+	/// <summary>An unload ended with cargo still on the ship. The items are in the log.</summary>
+	public static string CargoLeft(string why) => Prefix + "some cargo left, " + why;
+
 	public static string Sorting(string grid) => Named("sorting ", grid);
 
 	/// <summary>SHEPHERD ran unloadShip on its leading block.</summary>
@@ -54,7 +61,7 @@ internal static class Notices
 	public static List<string> Samples()
 	{
 		string longName = new string('W', 80);
-		return new List<string> { NotYourGrid(), NoShipDocked(), Unloading(longName), Sorting(longName), ShepherdUnloading(), ShepherdRanAll(9999), ShepherdPanelHint(), ShepherdNotRun() };
+		return new List<string> { NotYourGrid(), NoShipDocked(), Unloading(longName), Unloaded(longName), UnloadStopped(), CargoLeft(StockEngine.TooBig), CargoLeft(StockEngine.NoPath), CargoLeft(StockEngine.NoRoom), Sorting(longName), ShepherdUnloading(), ShepherdRanAll(9999), ShepherdPanelHint(), ShepherdNotRun() };
 	}
 
 	/// <summary>Shows a notification. Anything over the limit is cut (and logged whole), though the builders above never make one.</summary>

@@ -149,10 +149,10 @@ internal class Construct
 	/// <summary>Whether storage was full at the last look; null before the first look.</summary>
 	public bool? WasFull;
 
-	/// <summary>Per unit and quota item ("unit:item"): whether it was short at the last autocraft pass.</summary>
 	/// <summary>The refinery priority the last engine pass used: ores for short ingot quotas, then the player's list.</summary>
 	public RefineByNeed RefinePlan;
 
+	/// <summary>Per unit and quota item ("unit:item"): whether it was short at the last autocraft pass.</summary>
 	public readonly Dictionary<string, bool> QuotaShort = new Dictionary<string, bool>();
 
 	private readonly Dictionary<string, List<KeyValuePair<double, double>>> _inbound = new Dictionary<string, List<KeyValuePair<double, double>>>();
@@ -191,6 +191,18 @@ internal class Construct
 
 	/// <summary>Unload docked ships: their cargo is moved into storage until a pass moves nothing, or until this time.</summary>
 	public double UnloadUntil;
+
+	/// <summary>The docked units the running unload empties; null for every docked ship (the button).</summary>
+	public HashSet<long> UnloadUnits;
+
+	/// <summary>What Unload on dock last did here, for the Overview ("Cargo Hauler unloaded at 14:02").</summary>
+	public string DockUnloadNote;
+
+	/// <summary>Players (Steam ids) to tell how the running unload ends: who asked for it, or whose ship docked.</summary>
+	public readonly HashSet<ulong> UnloadFor = new HashSet<ulong>();
+
+	/// <summary>Per unit: the weapons and the ammo they take, from the last refresh (see <see cref="WeaponAmmo"/>), or null.</summary>
+	public Dictionary<long, List<AmmoGroup>> Ammo;
 
 	public LiveBlock Find(long blockId)
 	{
@@ -293,7 +305,7 @@ internal class Construct
 		{
 			return BlockKind.Tool;
 		}
-		if (block is IMyUserControllableGun)
+		if (block is IMyUserControllableGun || WeaponAmmo.IsCoreWeapon(block))
 		{
 			return BlockKind.Weapon;
 		}

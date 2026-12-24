@@ -16,6 +16,20 @@ internal static class Program
 
 	private const string Motor = "Component/Motor";
 
+	private static void PerWeapon()
+	{
+		SettingsFile host = Sample(), other = Sample();
+		host.Grids[0].Quotas.Add(new ItemLimit { Item = Motor, PerWeaponMin = 10, PerWeaponMax = 20, Min = 60, Max = 120 });
+		Check(Send(other, SharedSettings.Diff(SharedSettings.Flatten(other), SharedSettings.Flatten(host))), "a per-weapon quota is accepted");
+		ItemLimit got = other.Grids[0].Quotas.First(q => q.Item == Motor);
+		Check(got.PerWeaponMin == 10 && got.PerWeaponMax == 20, "a per-weapon quota keeps its amounts per weapon");
+		got.Min = 70;
+		Check(Same(host, other), "a different weapon count isn't sent as a change");
+		Check(SharedSettings.Apply(other, "G|21|quota|" + Motor, "5;-1") && !other.Grids[0].Quotas.First(q => q.Item == Motor).PerWeapon, "a plain quota replaces a per-weapon one");
+		GridRules rules = other.Grids[0];
+		Check(rules.UnloadOnDock && rules.NeverUnloadOnDock && rules.UnloadOnly.Count == 2 && rules.TakeOnly.Count == 1, "unload settings and filters are kept");
+	}
+
 	private static int Main(string[] args)
 	{
 		RoundTrip("sample", Sample());
@@ -27,6 +41,7 @@ internal static class Program
 			Console.WriteLine($"      {SharedSettings.Flatten(file).Count} values, {SharedSettings.Pack(2, true, SharedSettings.Flatten(file)).Length} bytes sent");
 		}
 		Removal();
+		PerWeapon();
 		TwoEditors();
 		Importing();
 		BadInput();
@@ -57,6 +72,10 @@ internal static class Program
 		grid.OrePriority.AddRange(new[] { "Ore/Iron", "Ore/Nickel" });
 		grid.ShepherdMine.Add("Sorting");
 		grid.TypeLimits.Add(new TypeLimits { Kind = BlockKind.Reactor, Limits = { Limit("Ingot/Uranium", 5, 10) } });
+		grid.UnloadOnDock = true;
+		grid.NeverUnloadOnDock = true;
+		grid.UnloadOnly.AddRange(new[] { "Ore", "Ingot/Iron" });
+		grid.TakeOnly.Add("Ore/Ice");
 		s.Grids.Add(grid);
 		s.Displays.Add(new DisplayRule { BlockId = 31, Surface = 2, Page = "Tools & bottles", SourceGrid = 21 });
 		return s;

@@ -103,6 +103,23 @@ public partial class SsmScreen
 				new Column { Name = "Maximum", Width = 0.13f, RightAligned = true },
 				new Column { Name = "State", Width = 0.29f }
 			};
+		case View.Weapons:
+			return new List<Column>
+			{
+				new Column { Name = "Ammo", Width = 0.19f },
+				new Column { Name = "Weapons", Width = 0.25f },
+				new Column { Name = "On grid", Width = 0.09f, RightAligned = true },
+				new Column { Name = "Per weapon", Width = 0.1f, RightAligned = true },
+				new Column { Name = "Quota / max", Width = 0.12f, RightAligned = true },
+				new Column { Name = "Notes", Width = 0.25f }
+			};
+		case View.Unload:
+			return new List<Column>
+			{
+				new Column { Name = "List", Width = 0.18f },
+				new Column { Name = "Item or category", Width = 0.32f },
+				new Column { Name = "Means", Width = 0.5f, Sortable = false }
+			};
 		case View.Production:
 			return new List<Column>
 			{
@@ -142,6 +159,8 @@ public partial class SsmScreen
 			return "Empty, and no limits set.";
 		case View.Types:
 			return "No limits for this type yet.";
+		case View.Weapons:
+			return Live == null ? "Weapons are listed while the grid is loaded." : "No weapons that take ammo on this grid.";
 		case View.Production:
 			return "No production blocks.";
 		case View.Machine:
@@ -175,6 +194,10 @@ public partial class SsmScreen
 			return MachineRows(grid);
 		case View.Types:
 			return TypeRows(grid);
+		case View.Unload:
+			return UnloadRows(grid);
+		case View.Weapons:
+			return WeaponRows(grid);
 		case View.Refining:
 			return RefiningRows(grid);
 		case View.Displays:
@@ -206,6 +229,15 @@ public partial class SsmScreen
 		rows.Add(Row("set:kits", rules != null && rules.UseSurvivalKits ? GoodColor : (Color?)null, "Survival kits autocraft", rules != null && rules.UseSurvivalKits ? "On" : "Off"));
 		rows.Add(Row("set:disassemble", rules != null && rules.Disassemble ? GoodColor : (Color?)null, "Disassemble surplus", rules != null && rules.Disassemble ? "On: items above their maximum are disassembled" : "Off"));
 		rows.Add(Row("set:bottles", rules != null && rules.FillBottles ? GoodColor : (Color?)null, "Keep bottles filled", rules != null && rules.FillBottles ? "On: bottles go to a tank to refill (needs Automation)" : "Off"));
+		bool dockUnload = rules != null && rules.UnloadOnDock;
+		string dockNote = live?.DockUnloadNote != null ? $". Last: {live.DockUnloadNote}" : "";
+		rows.Add(Row("set:dockunload", dockUnload ? GoodColor : (Color?)null, "Unload on dock", dockUnload ? $"On: your ships that dock here are unloaded {DockUnload.SettleSeconds:0} s after the connector locks{dockNote}" : "Off"));
+		bool neverUnload = rules != null && rules.NeverUnloadOnDock;
+		rows.Add(Row("set:nodockunload", neverUnload ? WarningColor : (Color?)null, "Never unload on dock", neverUnload ? "On: this ship is never unloaded where it docks (Unload docked ships still does)" : "Off: unloaded on dock where the station has Unload on dock on"));
+		string unloadOnly = rules != null && rules.UnloadOnly.Count > 0 ? string.Join(", ", rules.UnloadOnly.Select(AcceptName)) : "everything";
+		string takeOnly = rules != null && rules.TakeOnly.Count > 0 ? string.Join(", ", rules.TakeOnly.Select(AcceptName)) : "everything";
+		bool filtered = rules != null && (rules.UnloadOnly.Count > 0 || rules.TakeOnly.Count > 0);
+		rows.Add(Row("set:unloadfilter", filtered ? GoodColor : (Color?)null, "Unload filter", $"Unloaded from this grid: {unloadOnly}; taken from docked ships: {takeOnly} (double-click to edit)"));
 		bool shared = rules != null && rules.IncludeShared;
 		int notYours = grid.Blocks.Count(b => b.NotYours);
 		rows.Add(Row("set:shared", shared ? WarningColor : (Color?)null, "Blocks shared with me", shared ? "Included: faction-shared, shared-with-all and unowned blocks are managed too" : SettingsSync.Active ? notYours > 0 ? $"Your faction's are managed (settings are shared); {notYours} others left alone" : "Your faction's are managed (settings are shared)" : notYours > 0 ? $"Left alone: only your own blocks are touched ({notYours} aren't yours)" : "Left alone: only your own blocks are touched"));
@@ -365,7 +397,7 @@ public partial class SsmScreen
 		}
 		if (!live.InReach)
 		{
-			ShowMessage("Out of reach: the server would refuse the changes. Come closer first.", WarningColor);
+			ShowMessage("Not changed: you're too far away. Come closer first.", WarningColor);
 			return;
 		}
 		GridRules rules = Store.EditGridRules(grid);
@@ -409,6 +441,11 @@ public partial class SsmScreen
 
 	private void ToggleGridSetting(string setting)
 	{
+		if (setting == "unloadfilter")
+		{
+			SwitchView(View.Unload);
+			return;
+		}
 		if (setting == "name")
 		{
 			ShowMessage($"To rename {TimShared.Personality.DisplayName} in chat, type /ssm name <new name> (at most {TimShared.Personality.MaxNameLength} characters; /ssm name alone resets it).", null);
@@ -478,6 +515,14 @@ public partial class SsmScreen
 		case "bottles":
 			on = rules.FillBottles = !rules.FillBottles;
 			text = "Keeping bottles filled";
+			break;
+		case "dockunload":
+			on = rules.UnloadOnDock = !rules.UnloadOnDock;
+			text = "Unload on dock";
+			break;
+		case "nodockunload":
+			on = rules.NeverUnloadOnDock = !rules.NeverUnloadOnDock;
+			text = "Never unload on dock";
 			break;
 		case "shared":
 			on = rules.IncludeShared = !rules.IncludeShared;
@@ -687,6 +732,10 @@ public partial class SsmScreen
 			quota = new ItemLimit { Item = key };
 			rules.Quotas.Add(quota);
 		}
+		// Typed by hand: takes over from a per-weapon amount (Weapons view).
+		bool wasPerWeapon = quota.PerWeapon;
+		quota.PerWeaponMin = -1.0;
+		quota.PerWeaponMax = -1.0;
 		if (minimum)
 		{
 			quota.Min = amount;
@@ -724,11 +773,11 @@ public partial class SsmScreen
 		}
 		else if (minimum)
 		{
-			ShowMessage($"Quota for {name}: {Items.Amount(amount)}.{(rules.Autocraft ? "" : " Autocraft is off; switch it on to queue it.")}", rules.Autocraft ? GoodColor : WarningColor);
+			ShowMessage($"Quota for {name}: {Items.Amount(amount)}.{(wasPerWeapon ? " No longer per weapon." : "")}{(rules.Autocraft ? "" : " Autocraft is off; switch it on to queue it.")}", rules.Autocraft ? GoodColor : WarningColor);
 		}
 		else
 		{
-			ShowMessage($"Maximum for {name}: {Items.Amount(amount)}.{(rules.Disassemble ? " Anything above it is disassembled." : " Disassembly is off; switch it on in the Overview.")}", rules.Disassemble ? GoodColor : WarningColor);
+			ShowMessage($"Maximum for {name}: {Items.Amount(amount)}.{(wasPerWeapon ? " No longer per weapon." : "")}{(rules.Disassemble ? " Anything above it is disassembled." : " Disassembly is off; switch it on in the Overview.")}", rules.Disassemble ? GoodColor : WarningColor);
 		}
 		_rowsSignature = null;
 		RefreshAll();
@@ -991,7 +1040,7 @@ public partial class SsmScreen
 		Store.EditBlockRules(block.Id).Role = role;
 		Store.SaveSettings();
 		// For an assembler, the Manual role also sets the mode shared with our other plugins to Manual, so nothing
-		// queues on it either. Leaving Manual doesn't opt it back in: that's the assembler mode's job.
+		// queues on it either. Leaving Manual gives back the mode it had.
 		string shared = "";
 		if (LiveEntity(block.Id) is IMyAssembler assembler)
 		{
@@ -1002,14 +1051,20 @@ public partial class SsmScreen
 			}
 			else if (role == BlockRole.Manual && !TimShared.AssemblerModes.IsManual(assembler) && Live != null && !Reach.Check(Live, SsmSession.Now))
 			{
-				shared = " You're too far away to change its assembler mode as well (the server would refuse it).";
+				shared = " You're too far away to change its assembler mode as well.";
 			}
 			else if (role == BlockRole.Manual && !TimShared.AssemblerModes.IsManual(assembler))
 			{
-				TimShared.AssemblerModes.Set(assembler, TimShared.AssemblerMode.Manual);
+				TimShared.AssemblerModes.Pause(assembler);
 				shared = " Its assembler mode is Manual too, so none of our plugins queues on it.";
 			}
-			else if (role != BlockRole.Manual && TimShared.AssemblerModes.IsManual(assembler))
+			else if (role != BlockRole.Manual && !block.NotYours && TimShared.AssemblerModes.Paused(assembler) != TimShared.AssemblerMode.Unset)
+			{
+				shared = Live != null && !Reach.Check(Live, SsmSession.Now)
+					? " You're too far away to change its assembler mode back: set it in Production details when you're closer."
+					: $" Its assembler mode is {TimShared.AssemblerModes.Describe(TimShared.AssemblerModes.Resume(assembler))} again.";
+			}
+			else if (role != BlockRole.Manual && !block.NotYours && TimShared.AssemblerModes.IsManual(assembler))
 			{
 				shared = " Its assembler mode is still Manual: set Main or Co-op in Production details to let autocraft use it.";
 			}
@@ -1020,6 +1075,14 @@ public partial class SsmScreen
 		}
 		Session?.RunNow(Live);
 		block = CurrentBlock() ?? block;
+		if (block.NotYours)
+		{
+			// It resolves to Manual whatever the role is, so "is now manual" would look like the choice didn't work.
+			ShowMessage($"The role is saved, but {block.Name} isn't yours, so it's left alone whatever its role. To include such blocks, turn on Blocks shared with me in the Overview.{shared}", WarningColor);
+			_rowsSignature = null;
+			RefreshAll();
+			return;
+		}
 		ShowMessage($"{block.Name} is now {Construct.Resolve(block).ToString().ToLowerInvariant()}. {RoleHelp(Construct.Resolve(block))}{shared}", GoodColor);
 		_rowsSignature = null;
 		RefreshAll();

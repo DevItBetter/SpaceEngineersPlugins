@@ -13,15 +13,18 @@ namespace SacrificialStockpileManager;
 /// change different things on one grid without overwriting each other. Only plain data here: no game calls, so it can
 /// be tested on its own. <see cref="SettingsSync"/> does the sending.
 /// Keys: B|block|role, prio, bill, accept|x, limit|item. G|grid (it has settings), and G|grid|flag|x, ore, shep,
-/// quota|item, type|kind|item. D|block|surface.
+/// unloadonly, takeonly, quota|item, type|kind|item. D|block|surface.
 /// </summary>
 internal static class SharedSettings
 {
 	private const int MaxMessageBytes = 16 * 1024 * 1024;
 
+	/// <summary>Marks a quota set per weapon. Its minimum and maximum aren't sent: every game works them out from the weapon count.</summary>
+	private const string PerWeapon = "w";
+
 	private const int Magic = 0x314D5353;
 
-	private static readonly string[] Flags = { "automation", "autocraft", "drain", "kits", "disassemble", "bottles", "shared" };
+	private static readonly string[] Flags = { "automation", "autocraft", "drain", "kits", "disassemble", "bottles", "shared", "dockunload", "nodockunload" };
 
 	// ---- Settings to values ----
 
@@ -68,9 +71,17 @@ internal static class SharedSettings
 			{
 				values[key + "|shep"] = string.Join("\n", grid.ShepherdMine);
 			}
+			if (grid.UnloadOnly.Count > 0)
+			{
+				values[key + "|unloadonly"] = string.Join("\n", grid.UnloadOnly);
+			}
+			if (grid.TakeOnly.Count > 0)
+			{
+				values[key + "|takeonly"] = string.Join("\n", grid.TakeOnly);
+			}
 			foreach (ItemLimit quota in grid.Quotas)
 			{
-				values[key + "|quota|" + quota.Item] = Limit(quota);
+				values[key + "|quota|" + quota.Item] = quota.PerWeapon ? PerWeapon + Number(quota.PerWeaponMin) + ";" + Number(quota.PerWeaponMax) : Limit(quota);
 			}
 			foreach (TypeLimits type in grid.TypeLimits)
 			{
@@ -246,6 +257,14 @@ internal static class SharedSettings
 			rules.ShepherdMine.Clear();
 			rules.ShepherdMine.AddRange(Lines(value).Distinct());
 			return true;
+		case "unloadonly" when parts.Length == 3:
+			Edit().UnloadOnly.Clear();
+			rules.UnloadOnly.AddRange(Lines(value).Distinct());
+			return true;
+		case "takeonly" when parts.Length == 3:
+			Edit().TakeOnly.Clear();
+			rules.TakeOnly.AddRange(Lines(value).Distinct());
+			return true;
 		case "quota" when parts.Length == 4:
 			return ApplyLimit(value == null ? rules.Quotas : null, () => Edit().Quotas, parts[3], value);
 		case "type" when parts.Length == 5:
@@ -318,7 +337,8 @@ internal static class SharedSettings
 			removeFrom?.RemoveAll(l => l.Item == item);
 			return true;
 		}
-		string[] numbers = value.Split(';');
+		bool perWeapon = value.StartsWith(PerWeapon, StringComparison.Ordinal);
+		string[] numbers = (perWeapon ? value.Substring(PerWeapon.Length) : value).Split(';');
 		if (numbers.Length != 2 || !TryNumber(numbers[0], out double min) || !TryNumber(numbers[1], out double max))
 		{
 			return false;
@@ -330,8 +350,13 @@ internal static class SharedSettings
 			limit = new ItemLimit { Item = item };
 			list.Add(limit);
 		}
-		limit.Min = min;
-		limit.Max = max;
+		limit.PerWeaponMin = perWeapon ? min : -1.0;
+		limit.PerWeaponMax = perWeapon ? max : -1.0;
+		if (!perWeapon)
+		{
+			limit.Min = min;
+			limit.Max = max;
+		}
 		return true;
 	}
 
@@ -364,7 +389,7 @@ internal static class SharedSettings
 			{
 				key = MapGrid(key, gridWithSettings);
 				string field = parts.Length > 2 ? parts[2] : "";
-				if (grids.Contains(key.Split('|')[1]) && (field == "" || field == "flag" || field == "shep"))
+				if (grids.Contains(key.Split('|')[1]) && (field == "" || field == "flag" || field == "shep" || field == "unloadonly" || field == "takeonly"))
 				{
 					continue;
 				}
@@ -526,6 +551,10 @@ internal static class SharedSettings
 			return rules.Disassemble;
 		case "bottles":
 			return rules.FillBottles;
+		case "dockunload":
+			return rules.UnloadOnDock;
+		case "nodockunload":
+			return rules.NeverUnloadOnDock;
 		default:
 			return rules.IncludeShared;
 		}
@@ -552,6 +581,12 @@ internal static class SharedSettings
 			break;
 		case "bottles":
 			rules.FillBottles = on;
+			break;
+		case "dockunload":
+			rules.UnloadOnDock = on;
+			break;
+		case "nodockunload":
+			rules.NeverUnloadOnDock = on;
 			break;
 		default:
 			rules.IncludeShared = on;

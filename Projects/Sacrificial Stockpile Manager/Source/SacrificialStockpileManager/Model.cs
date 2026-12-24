@@ -82,6 +82,18 @@ public class ItemLimit
 	public bool HasMin => Min >= 0.0;
 
 	public bool HasMax => Max >= 0.0;
+
+	/// <summary>
+	/// Quotas only: magazines per weapon (Weapons view). When set, <see cref="Min"/> and <see cref="Max"/> are worked out
+	/// from the unit's weapon count after every refresh (<see cref="WeaponAmmo"/>); -1 = not set.
+	/// </summary>
+	[System.ComponentModel.DefaultValue(-1.0)]
+	public double PerWeaponMin = -1.0;
+
+	[System.ComponentModel.DefaultValue(-1.0)]
+	public double PerWeaponMax = -1.0;
+
+	public bool PerWeapon => PerWeaponMin >= 0.0 || PerWeaponMax >= 0.0;
 }
 
 /// <summary>The player's settings for one block, keyed by its entity id.</summary>
@@ -159,6 +171,30 @@ public class GridRules
 
 	/// <summary>Take bottles that aren't full to a gas tank with Auto-Refill on, and put them back once full.</summary>
 	public bool FillBottles;
+
+	/// <summary>
+	/// On the grid ships dock to: a few seconds after one of the player's ships locks a connector to it, run Unload
+	/// docked ships for that ship, once per docking (see <see cref="DockUnload"/>). Off by default.
+	/// </summary>
+	public bool UnloadOnDock;
+
+	/// <summary>On a ship: never unload it on dock, even where Unload on dock is on.</summary>
+	public bool NeverUnloadOnDock;
+
+	/// <summary>
+	/// As a docked ship: only these leave it when it's unloaded (categories like "Ore" and item keys like "Ore/Ice", as in
+	/// <see cref="BlockRules.Accept"/>). Empty: everything. Used by Unload on dock and Unload docked ships alike.
+	/// </summary>
+	public List<string> UnloadOnly = new List<string>();
+
+	/// <summary>As the grid ships dock to: only these are taken from a docked ship when it's unloaded. Empty: everything.</summary>
+	public List<string> TakeOnly = new List<string>();
+
+	/// <summary>Whether an unload filter list lets the item through: an empty list lets everything through.</summary>
+	public static bool Allows(List<string> list, string key)
+	{
+		return list == null || list.Count == 0 || list.Contains(key) || list.Contains(Items.Category(key).ToString());
+	}
 
 	/// <summary>Ore keys refineries work on first, highest priority first.</summary>
 	public List<string> OrePriority = new List<string>();
