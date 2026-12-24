@@ -85,7 +85,8 @@ internal static class Displays
 			}
 			Construct construct = session.ConstructOf(block);
 			// Like everything else, only your own screens are written to unless the grid includes shared blocks.
-			if (construct == null || construct.Find(block.EntityId)?.NotYours != false)
+			// On a grid the host's plugin works on, it writes the screens.
+			if (construct == null || SettingsSync.HostRuns(construct) || construct.Find(block.EntityId)?.NotYours != false)
 			{
 				continue;
 			}

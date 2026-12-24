@@ -204,6 +204,12 @@ public class SettingsFile
 
 	/// <summary>Assemblers the plugin switched to disassembly, so it can switch them back (and only those) when done.</summary>
 	public List<long> Disassemblers = new List<long>();
+
+	/// <summary>The host shares these settings with the faction (see <see cref="SettingsSync"/>).</summary>
+	public bool Shared;
+
+	/// <summary>Players (Steam ids) whose own settings were already merged in, so it happens only once each.</summary>
+	public List<ulong> Imported = new List<ulong>();
 }
 
 /// <summary>

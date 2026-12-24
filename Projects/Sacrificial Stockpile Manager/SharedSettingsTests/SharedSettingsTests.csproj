@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Checks how shared settings are split into single values, merged and sent (Source/SacrificialStockpileManager/SharedSettings.cs).
+    No game files are needed. Run it with:
+      dotnet run -c Release [a Settings.xml to try as well]
+    It prints each check and exits with 1 if any fails.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../Source/SacrificialStockpileManager/Model.cs" Link="Model.cs" />
+    <Compile Include="../Source/SacrificialStockpileManager/SharedSettings.cs" Link="SharedSettings.cs" />
+  </ItemGroup>
+</Project>

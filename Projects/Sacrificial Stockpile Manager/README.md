@@ -146,7 +146,19 @@ Overview, Ores, Ingots, Components, Ammo, Tools & bottles, All items, Containers
 
 ## Where settings are stored
 
-Everything is stored on your computer in the plugin's local storage, one pair of files per world (`SacrificialStockpileManager_<world>_Settings.xml` and `..._Grids.xml`, keyed by the world's name). None of your settings are written to Custom Data or block names, so other players don't see them. The one exception is the shared assembler mode (see Assembler modes), which is written to the Custom Data of assemblers you own, and which BaR Maid reads and writes as well. The other is Export setup to SHEPHERD, which only writes block names and a SHEPHERD block's Custom Data when you press it. LCD text is visible to everyone.
+Everything is stored on your computer in the plugin's local storage, one pair of files per world (`SacrificialStockpileManager_<world>_Settings.xml` and `..._Grids.xml`, keyed by the world's name). None of your settings are written to Custom Data or block names, so other players don't see them unless the host shares them (see [Sharing settings](#sharing-settings)). The one exception is the shared assembler mode (see Assembler modes), which is written to the Custom Data of assemblers you own, and which BaR Maid reads and writes as well. The other is Export setup to SHEPHERD, which only writes block names and a SHEPHERD block's Custom Data when you press it. LCD text is visible to everyone.
+
+## Sharing settings
+
+In a game hosted by a player with the plugin, the host can switch on **Share settings (all grids)** in the Overview. Everyone in the host's faction with this version of the plugin then uses one set of settings:
+
+- Anyone can change them, and each change shows up for everyone. Changes are sent one value at a time, so two players can edit the same grid at once.
+- The first time a player joins, what only they had set is added. Where the host had set something, the host's is kept.
+- Only the host's game moves items, queues assemblers and writes screens on grids it can use. The others' Sort now and Unload docked ships are passed to it.
+- Blocks shared with the faction are managed whoever owns them. A grid where the host can't use any block stays with its owner's plugin. If a member's SHEPHERD script runs on a grid, the host's plugin leaves it the same jobs as its own.
+- The others' own settings stay in their own file and come back in other games, or when the host stops sharing. The host's from before are kept in `..._Settings_BeforeSharing.xml`.
+
+It doesn't work on a dedicated server, which doesn't run the plugin. A player with an older version isn't included and still works against the host.
 
 ## Multiplayer
 
@@ -157,7 +169,7 @@ Everything runs on your client. Nothing is needed on the server.
 - **Pacing:** each grid gets at most 10 moves every 3 seconds, and the work is spread over frames, one grid at a time.
 - **Server delay:** the server takes a moment to confirm a move. Moves still on their way are counted for up to 6 seconds, so they aren't sent twice. An autocraft item isn't queued again for 15 seconds.
 - **Only while you're around.** Unlike a programmable block, the plugin only works while you're online and the grid is loaded near you. Grids out of range show their last known contents.
-- **Other players with the plugin.** If two players manage the same grid, both move items.
+- **Other players with the plugin.** If two players manage the same grid, both move items, unless the host shares settings (below).
 - **SHEPHERD.** Finding a SHEPHERD block sends nothing: block names, Custom Data and screen text are already in your game. Export setup to SHEPHERD sends, once, the same requests as renaming blocks and editing Custom Data in the terminal, plus, for SHEPHERD older than 1.0.53, one Run of the programmable block (`configReload`), and before SHEPHERD 1.0.21 one more Custom Data write and Run 5 seconds later if a save of its own dropped a category line. **Unload docked ships** sends one Run (`unloadShip`) to the leading SHEPHERD block, or to each working one when there's no panel. The server checks your access for each, and anyone who can open those blocks sees the new names and Custom Data. Nothing is sent for a grid out of reach (the leader's grid included), and on a world with in-game scripts switched off Stockpile Manager treats SHEPHERD as absent: it does every job itself and never runs it.
 - **Reflection:** the All grids table reads the game's private `MyGuiControlTable.m_mouseOverColumnIndex` to tell a click on a row's tick column from a click elsewhere on the row. It only reads it; without it, ticking works with Space only.
 

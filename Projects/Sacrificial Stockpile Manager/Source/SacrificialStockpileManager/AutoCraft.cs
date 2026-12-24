@@ -104,6 +104,11 @@ internal static class AutoCraft
 		{
 			return;
 		}
+		if (SettingsSync.HostRuns(construct))
+		{
+			NoteHostQuotas(construct);
+			return;
+		}
 		if (!Reach.Check(construct, now))
 		{
 			// The server would refuse every queue change and mode switch: say so in the Items view and send nothing.
@@ -162,6 +167,29 @@ internal static class AutoCraft
 		else if (s_disassembleItem != null)
 		{
 			Personality.Say("disassembling", "item", s_disassembleItem);
+		}
+	}
+
+	/// <summary>The Items notes on a grid the host's plugin works on: this one queues nothing there.</summary>
+	private static void NoteHostQuotas(Construct construct)
+	{
+		foreach (KeyValuePair<long, List<long>> entry in construct.Units.ToList())
+		{
+			bool core = entry.Key == construct.CoreUnit;
+			GridRules rules = core ? Store.GridRules(construct.Snapshot) : Store.GridRules(entry.Key, entry.Value);
+			Dictionary<string, string> notes = core ? construct.QuotaNotes : construct.UnitNotes[entry.Key] = new Dictionary<string, string>();
+			if (rules == null || rules.Quotas.Count == 0)
+			{
+				continue;
+			}
+			Dictionary<string, double> totals = Construct.StationTotals(construct.Snapshot, entry.Key);
+			bool assembler = construct.Blocks.Any(b => b.Unit == entry.Key && b.Role != Effective.Manual && (b.Kind == BlockKind.Assembler || (rules.UseSurvivalKits && b.Kind == BlockKind.SurvivalKit)) && !AssemblerModes.IsManual(b.Block));
+			foreach (ItemLimit quota in rules.Quotas.Where(q => q.HasMin))
+			{
+				totals.TryGetValue(quota.Item, out double have);
+				string how = !rules.Autocraft ? "autocraft off" : assembler || Items.RefineryOnly(quota.Item) || construct.Shepherd?.Active == true ? "the host's plugin sees to it" : "no Main or Co-op assembler: set one in Production";
+				notes[quota.Item] = have >= quota.Min ? "Stocked" : $"Short {Items.Amount(quota.Min - have)} ({how})";
+			}
 		}
 	}
 

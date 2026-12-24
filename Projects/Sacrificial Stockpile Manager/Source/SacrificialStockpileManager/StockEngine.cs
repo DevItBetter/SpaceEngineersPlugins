@@ -205,10 +205,13 @@ internal class StockEngine
 	{
 		ExpirePending(now);
 		// Out of the server's reach: the pass still reads and works out warnings, but sends nothing (see Reach).
-		bool reach = Reach.Check(construct, now);
+		// The same when the host's plugin works on the grid (see SettingsSync).
+		bool inReach = Reach.Check(construct, now);
+		bool hostRuns = SettingsSync.HostRuns(construct);
+		bool reach = inReach && !hostRuns;
 		bool runOnce = reach && now < construct.RunOnceUntil;
 		StockEngine engine = new StockEngine(construct, reach && ((rules != null && rules.Automation) || runOnce), now);
-		if (!reach)
+		if (!inReach && !hostRuns)
 		{
 			engine.Warnings.Add(construct.ReachNote);
 		}

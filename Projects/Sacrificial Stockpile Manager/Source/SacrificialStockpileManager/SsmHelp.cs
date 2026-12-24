@@ -9,7 +9,7 @@ internal static class SsmHelp
 	private static readonly string[] Lines =
 	{
 		"# What it does",
-		"Sacrificial Stockpile Manager keeps track of the inventory on all your ships and stations and keeps them stocked. It sorts items into the containers you choose, keeps blocks between a minimum and maximum of each item, and queues items in your assemblers to keep a quota. Everything is set up in this window; your settings are stored on your computer, not in Custom Data. Only the assembler mode shared with our other plugins is written to the Custom Data of assemblers you own (and Export setup to SHEPHERD writes block names and a SHEPHERD block's Custom Data, when you press it).",
+		"Sacrificial Stockpile Manager keeps track of the inventory on all your ships and stations and keeps them stocked. It sorts items into the containers you choose, keeps blocks between a minimum and maximum of each item, and queues items in your assemblers to keep a quota. Everything is set up in this window; your settings are stored on your computer, not in Custom Data, and only shared if the host of the game switches that on. Only the assembler mode shared with our other plugins is written to the Custom Data of assemblers you own (and Export setup to SHEPHERD writes block names and a SHEPHERD block's Custom Data, when you press it).",
 		"It runs in your own game. It works on a grid while that grid is loaded near you, and remembers what each grid held when it was last in range.",
 		"",
 		"# Opening this window",
@@ -37,6 +37,7 @@ internal static class SsmHelp
 		"- Disassemble surplus: disassemble whatever is above an item's maximum (see Quotas below).",
 		"- Keep bottles filled: take oxygen and hydrogen bottles that aren't full to a gas tank to refill, and put them back once full (needs Automation).",
 		"- Blocks shared with me: off by default, so only blocks you own are touched (see 'Whose blocks' below).",
+		"- Share settings (all grids): only for the host of a game. The host's faction then sees and changes one set of settings, and only the host's game moves items and queues work, so players' plugins don't work against each other. The host's settings win over what others had; what only they had set is added once.",
 		"- Chat (the list at the top right of the window): how often Stockpile Manager comments in chat, in character: Off, Quiet (only when a grid's storage fills up), Normal (the default) or Chatty. It takes a turn in the chat of our plugins: at most one line per cycle (2 minutes on Chatty, 5 on Normal, 15 on Quiet), and the same kind of line at most every 10 minutes. Only you see the lines. It's the same in every world.",
 		"- Chat name (all grids): the name its lines show under. Type /ssm name <new name> in chat to change it (at most 24 characters), or /ssm name to go back to Stockpile Manager.",
 		"Sort now (Overview button, the 'Stockpile Manager: Sort now' toolbar action, or /ssm sort in chat) does everything Automation would do, once, until there's nothing left to move, even while Automation is off. Handy on a shared server where you'd rather not leave it running.",

@@ -270,7 +270,7 @@ internal sealed class ShepherdLink
 			{
 				continue;
 			}
-			other.Terminal?.GetBlocksOfType(found, b => !b.Closed && b.OwnerId == me && ShepherdConfig.Looks(b.CustomData) && $"{b.CustomName.Trim()} on {b.CubeGrid.CustomName.Trim()}" == leader);
+			other.Terminal?.GetBlocksOfType(found, b => !b.Closed && (b.OwnerId == me || SettingsSync.Shares(b.OwnerId)) && ShepherdConfig.Looks(b.CustomData) && $"{b.CustomName.Trim()} on {b.CubeGrid.CustomName.Trim()}" == leader);
 			if (found.Count > 0)
 			{
 				return found.OrderByDescending(b => b.IsWorking).First();
@@ -305,7 +305,8 @@ internal sealed class ShepherdLink
 	/// <summary>
 	/// Finds SHEPHERD on this construct: the player's programmable blocks with SHEPHERD's Custom Data ([Settings] with
 	/// refineryFillPct, and "SHEPHERD" in the script text when the client has it), and the player's [SHEPHERD] status
-	/// panels. Another player's SHEPHERD only manages its owner's blocks, so it's left out.
+	/// panels. Another player's SHEPHERD only manages its owner's blocks, so it's left out, unless settings are shared:
+	/// then the host's plugin manages those blocks too, and would work against it.
 	/// </summary>
 	public static ShepherdLink Find(Construct construct, double now)
 	{
@@ -317,7 +318,7 @@ internal sealed class ShepherdLink
 		}
 		long me = MyAPIGateway.Session?.Player?.IdentityId ?? 0;
 		List<IMyProgrammableBlock> blocks = new List<IMyProgrammableBlock>();
-		construct.Terminal.GetBlocksOfType(blocks, b => !b.Closed && b.OwnerId == me && ShepherdConfig.Looks(b.CustomData) && HasScript(b));
+		construct.Terminal.GetBlocksOfType(blocks, b => !b.Closed && (b.OwnerId == me || SettingsSync.Shares(b.OwnerId)) && ShepherdConfig.Looks(b.CustomData) && HasScript(b));
 		List<KeyValuePair<LiveBlock, ShepherdPanel>> panels = ReadPanels(construct, me, now, out List<bool> live);
 		if (blocks.Count == 0 && panels.Count == 0)
 		{
@@ -394,7 +395,7 @@ internal sealed class ShepherdLink
 		// "frozen" a little slower to show. A [SHEPHERD] light block shows its health as a colour and is never a panel.
 		int screens = construct.Blocks.Where(b => b.Input == null && b.Tag != null && b.Block is IngameSurfaceProvider provider && provider.SurfaceCount > 0).Sum(b => b.Tag.Tags);
 		double timeout = Math.Max(StaleSeconds, StaleSecondsPerScreen * screens);
-		foreach (LiveBlock screen in construct.Blocks.Where(b => b.Tag?.Status == true && b.Input == null && b.Block.OwnerId == me && b.Block is IngameSurfaceProvider))
+		foreach (LiveBlock screen in construct.Blocks.Where(b => b.Tag?.Status == true && b.Input == null && (b.Block.OwnerId == me || SettingsSync.Shares(b.Block.OwnerId)) && b.Block is IngameSurfaceProvider))
 		{
 			IngameSurfaceProvider provider = (IngameSurfaceProvider)screen.Block;
 			int index = screen.Tag.StatusScreen;

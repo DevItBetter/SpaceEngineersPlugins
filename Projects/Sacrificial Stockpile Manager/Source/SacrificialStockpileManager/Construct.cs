@@ -404,7 +404,7 @@ internal class Construct
 				Docked = unit != CoreUnit,
 				// The game lets you use blocks shared with your faction or with everyone, and blocks nobody owns. The
 				// plugin only manages your own unless the grid's "include shared blocks" setting is on.
-				NotYours = block.OwnerId != me && !includeShared,
+				NotYours = block.OwnerId != me && !includeShared && !SettingsSync.Shares(block.OwnerId),
 				Surfaces = block is IngameSurfaceProvider provider ? provider.SurfaceCount : 0,
 				Tag = ShepherdTag.Parse(block.CustomName)
 			};

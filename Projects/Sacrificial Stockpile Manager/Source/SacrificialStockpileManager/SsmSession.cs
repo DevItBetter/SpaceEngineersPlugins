@@ -117,6 +117,7 @@ public class SsmSession : MySessionComponentBase
 			}
 			Instance = this;
 			Store.Load();
+			SettingsSync.Start();
 			ShepherdLink.Reset();
 			_menuAction = new MyTerminalAction<MyTerminalBlock>(MenuActionId, new StringBuilder("Stockpile Manager"), block => OpenMenu(block), "Textures\\GUI\\Icons\\Actions\\Start.dds")
 			{
@@ -160,6 +161,7 @@ public class SsmSession : MySessionComponentBase
 		Detach(Personality.Unregister);
 		Detach(BillApi.Unregister);
 		Detach(ShepherdExport.Reset);
+		Detach(SettingsSync.Stop);
 		Detach(SsmScreen.ForgetOpen);
 		Detach(Items.ResetCaches);
 		Detach(BlockBill.ResetCaches);
@@ -193,6 +195,7 @@ public class SsmSession : MySessionComponentBase
 		_tick++;
 		try
 		{
+			SettingsSync.Update(this, _tick);
 			StepDiscovery();
 			if (_tick % StepTicks == 0)
 			{
@@ -294,13 +297,23 @@ public class SsmSession : MySessionComponentBase
 	internal string StartOneShot(Construct construct, bool unload)
 	{
 		string name = construct.MainGrid?.CustomName ?? "grid";
+		if (unload && !construct.Blocks.Any(b => b.Docked && !b.NotYours))
+		{
+			Notices.Show(Notices.NoShipDocked(), 3000, MyFontEnum.Red);
+			return null;
+		}
+		if (SettingsSync.HostRuns(construct))
+		{
+			if (!SettingsSync.Following)
+			{
+				return "Not started: still waiting for the host's settings. Try again in a few seconds.";
+			}
+			SettingsSync.RequestOneShot(construct, unload);
+			Notices.Show(unload ? Notices.Unloading(name) : Notices.Sorting(name), 3000);
+			return $"Asked the host's Stockpile Manager to {(unload ? "unload docked ships" : "sort")} on {name}.";
+		}
 		if (unload)
 		{
-			if (!construct.Blocks.Any(b => b.Docked && !b.NotYours))
-			{
-				Notices.Show(Notices.NoShipDocked(), 3000, MyFontEnum.Red);
-				return null;
-			}
 			string notice = null;
 			string shepherd = construct.Shepherd?.RunUnloadShip(construct, Store.GridRules(construct.Snapshot), Now, out notice);
 			if (shepherd != null)
@@ -473,7 +486,7 @@ public class SsmSession : MySessionComponentBase
 			return;
 		}
 		long identity = MyAPIGateway.Session.Player.IdentityId;
-		if (!grid.SmallOwners.Contains(identity))
+		if (!grid.SmallOwners.Contains(identity) && !SettingsSync.SharesBlocks(cubeGrid))
 		{
 			return;
 		}
@@ -720,7 +733,10 @@ public class SsmSession : MySessionComponentBase
 		}
 		StockEngine engine = StockEngine.Run(construct, rules, now);
 		// Fill-once block materials: done when the block holds them, dropped when they're taken out.
-		BlockBill.Update(construct);
+		if (!SettingsSync.HostRuns(construct))
+		{
+			BlockBill.Update(construct);
+		}
 		construct.Warnings = engine.Warnings;
 		construct.OneShotSorted += oneShot ? engine.Sorted : 0.0;
 		double oneShotSorted = construct.OneShotSorted;

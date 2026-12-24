@@ -10,7 +10,8 @@ namespace SacrificialStockpileManager;
 
 /// <summary>
 /// Keeps the player's settings and the last-seen grid snapshots in the plugin's local storage, one pair of
-/// files per world. Nothing is written to blocks, so settings are private to this player.
+/// files per world. Nothing is written to blocks. Settings are private to this player unless the host shares them
+/// (see <see cref="SettingsSync"/>).
 /// </summary>
 internal static class Store
 {
@@ -31,6 +32,12 @@ internal static class Store
 	private static string s_world;
 
 	private static bool s_gridsDirty;
+
+	/// <summary>Using the host's settings: they go to a file of their own, so this player's stay as they were.</summary>
+	private static bool s_following;
+
+	/// <summary>The settings as the other players last knew them.</summary>
+	private static Dictionary<string, string> s_sharedValues = new Dictionary<string, string>();
 
 	public static IEnumerable<GridSnapshot> Grids => s_grids.Values;
 
@@ -53,43 +60,8 @@ internal static class Store
 		Chattiness = preferences != null && Enum.TryParse(preferences.Personality, true, out TimShared.Personality.Chattiness level) ? level : TimShared.Personality.Chattiness.Normal;
 		DisplayName = preferences?.DisplayName ?? "";
 		s_world = WorldName();
-		s_settings = Read<SettingsFile>(SettingsFileName()) ?? new SettingsFile();
-		s_settings.Blocks ??= new List<BlockRules>();
-		s_settings.Grids ??= new List<GridRules>();
-		s_settings.Displays ??= new List<DisplayRule>();
-		s_settings.Disassemblers ??= new List<long>();
-		bool upgraded = false;
-		if (s_settings.Version < 2)
-		{
-			// Version 2 made "clean production blocks" (DrainOutputs) on by default. Grids saved before then only
-			// had it off because that was the old default, so switch it on for them too.
-			foreach (GridRules rules in s_settings.Grids)
-			{
-				rules.DrainOutputs = true;
-			}
-			s_settings.Version = 2;
-			upgraded = true;
-		}
-		s_blockRules.Clear();
-		foreach (BlockRules rules in s_settings.Blocks)
-		{
-			rules.Accept ??= new List<string>();
-			rules.Limits ??= new List<ItemLimit>();
-			rules.Bill ??= new List<BillLine>();
-			s_blockRules[rules.BlockId] = rules;
-		}
-		s_gridRules.Clear();
-		foreach (GridRules rules in s_settings.Grids)
-		{
-			rules.Quotas ??= new List<ItemLimit>();
-			rules.OrePriority ??= new List<string>();
-			rules.TypeLimits ??= new List<TypeLimits>();
-			foreach (TypeLimits type in rules.TypeLimits)
-			{
-				type.Limits ??= new List<ItemLimit>();
-			}
-			s_gridRules[rules.GridId] = rules;
-		}
+		s_following = false;
+		bool upgraded = ReadSettings();
 		s_grids.Clear();
 		s_dockedViews.Clear();
 		GridsFile grids = Read<GridsFile>(GridsFileName());
@@ -110,6 +82,56 @@ internal static class Store
 		}
 	}
 
+	/// <summary>Reads the settings file. Returns true when it was in an older format and should be saved again.</summary>
+	private static bool ReadSettings()
+	{
+		s_settings = Read<SettingsFile>(SettingsFileName()) ?? new SettingsFile();
+		s_settings.Blocks ??= new List<BlockRules>();
+		s_settings.Grids ??= new List<GridRules>();
+		s_settings.Displays ??= new List<DisplayRule>();
+		s_settings.Disassemblers ??= new List<long>();
+		s_settings.Imported ??= new List<ulong>();
+		bool upgraded = false;
+		if (s_settings.Version < 2)
+		{
+			// Version 2 made "clean production blocks" (DrainOutputs) on by default. Grids saved before then only
+			// had it off because that was the old default, so switch it on for them too.
+			foreach (GridRules rules in s_settings.Grids)
+			{
+				rules.DrainOutputs = true;
+			}
+			s_settings.Version = 2;
+			upgraded = true;
+		}
+		Index();
+		return upgraded;
+	}
+
+	/// <summary>Fills in missing lists and rebuilds the lookups from the settings.</summary>
+	private static void Index()
+	{
+		s_blockRules.Clear();
+		foreach (BlockRules rules in s_settings.Blocks)
+		{
+			rules.Accept ??= new List<string>();
+			rules.Limits ??= new List<ItemLimit>();
+			rules.Bill ??= new List<BillLine>();
+			s_blockRules[rules.BlockId] = rules;
+		}
+		s_gridRules.Clear();
+		foreach (GridRules rules in s_settings.Grids)
+		{
+			rules.Quotas ??= new List<ItemLimit>();
+			rules.OrePriority ??= new List<string>();
+			rules.TypeLimits ??= new List<TypeLimits>();
+			foreach (TypeLimits type in rules.TypeLimits)
+			{
+				type.Limits ??= new List<ItemLimit>();
+			}
+			s_gridRules[rules.GridId] = rules;
+		}
+	}
+
 	public static void Unload()
 	{
 		if (s_world != null)
@@ -122,6 +144,110 @@ internal static class Store
 		s_grids.Clear();
 		s_dockedViews.Clear();
 		s_settings = new SettingsFile();
+		s_sharedValues = new Dictionary<string, string>();
+		s_following = false;
+	}
+
+	// ---- Settings shared by the host (see SettingsSync) ----
+
+	/// <summary>The host's switch. Call <see cref="SaveSettings"/> after changing it.</summary>
+	public static bool Shared
+	{
+		get => s_settings.Shared;
+		set => s_settings.Shared = value;
+	}
+
+	public static List<ulong> Imported => s_settings.Imported;
+
+	public static bool HasGridRules(long gridId) => s_gridRules.ContainsKey(gridId);
+
+	public static List<KeyValuePair<string, string>> SharedValues() => SharedSettings.Flatten(s_settings).ToList();
+
+	/// <summary>Everyone has the settings as they are now.</summary>
+	public static void MarkShared() => s_sharedValues = SharedSettings.Flatten(s_settings);
+
+	/// <summary>What changed since the others were last told.</summary>
+	public static List<KeyValuePair<string, string>> TakeChanges()
+	{
+		Dictionary<string, string> now = SharedSettings.Flatten(s_settings);
+		List<KeyValuePair<string, string>> changes = SharedSettings.Diff(s_sharedValues, now);
+		s_sharedValues = now;
+		return changes;
+	}
+
+	/// <summary>Applies another player's changes. On the host, saving passes them on to everyone. False if some made no sense.</summary>
+	public static bool ApplyShared(List<KeyValuePair<string, string>> changes)
+	{
+		// Anything of this player's that isn't sent yet goes first, or it would be taken for part of these changes.
+		SettingsSync.OnSaved();
+		bool valid = true;
+		foreach (KeyValuePair<string, string> change in changes)
+		{
+			valid &= SharedSettings.Apply(s_settings, change.Key, change.Value);
+		}
+		Index();
+		if (s_following)
+		{
+			MarkShared();
+		}
+		SaveSettings();
+		return valid;
+	}
+
+	/// <summary>Host only: adds what a joining player had set and the host hadn't. Returns how many values.</summary>
+	public static int Import(List<KeyValuePair<string, string>> theirs, Func<long, long> gridWithSettings, Func<long, bool> exists)
+	{
+		int added = SharedSettings.Import(s_settings, theirs, gridWithSettings, exists);
+		Index();
+		SaveSettings();
+		return added;
+	}
+
+	/// <summary>Starts using the host's settings. This player's own stay in their file, for games that aren't shared.</summary>
+	public static void Follow(List<KeyValuePair<string, string>> values)
+	{
+		List<long> disassemblers = s_settings.Disassemblers;
+		s_following = true;
+		// Which assemblers this plugin switched is not shared, but has to survive a restart.
+		disassemblers = disassemblers.Union(Read<SettingsFile>(SettingsFileName())?.Disassemblers ?? new List<long>()).ToList();
+		s_settings = new SettingsFile { Version = 2, Disassemblers = disassemblers };
+		foreach (KeyValuePair<string, string> value in values)
+		{
+			SharedSettings.Apply(s_settings, value.Key, value.Value);
+		}
+		Index();
+		MarkShared();
+		SaveSettings();
+	}
+
+	/// <summary>Brings everything in line with the host's settings, whatever was different.</summary>
+	public static void ReplaceShared(List<KeyValuePair<string, string>> values)
+	{
+		Dictionary<string, string> theirs = values.ToDictionary(v => v.Key, v => v.Value);
+		foreach (KeyValuePair<string, string> change in SharedSettings.Diff(SharedSettings.Flatten(s_settings), theirs))
+		{
+			SharedSettings.Apply(s_settings, change.Key, change.Value);
+		}
+		Index();
+		MarkShared();
+		SaveSettings();
+	}
+
+	/// <summary>Back to this player's own settings.</summary>
+	public static void Unfollow()
+	{
+		s_following = false;
+		ReadSettings();
+	}
+
+	/// <summary>Keeps a copy of the settings from before they were first shared.</summary>
+	public static void BackUpSettings()
+	{
+		string fileName = $"{FilePrefix}{s_world}_Settings_BeforeSharing.xml";
+		if (s_world != null && !PluginStorage.FileExists(fileName, typeof(Store)))
+		{
+			Write(fileName, MyAPIGateway.Utilities.SerializeToXML(s_settings), ++s_saveSequence);
+		}
 	}
 
 	// ---- Block rules ----
@@ -258,6 +384,13 @@ internal static class Store
 			return 0;
 		}
 		s_grids.Remove(key);
+		if (s_following)
+		{
+			// The settings are everyone's: tidying this player's list doesn't remove them.
+			s_gridsDirty = true;
+			SaveGrids(background: true);
+			return 0;
+		}
 		HashSet<long> blockIds = new HashSet<long>(grid.Blocks.Select(b => b.Id));
 		int removed = s_settings.Blocks.RemoveAll(r => blockIds.Contains(r.BlockId));
 		foreach (long id in blockIds)
@@ -321,6 +454,7 @@ internal static class Store
 		{
 			MyLog.Default.WriteLineAndConsole($"[SSM] Could not save settings: {e}");
 		}
+		SettingsSync.OnSaved();
 	}
 
 	public static void SavePreferences()
@@ -423,7 +557,7 @@ internal static class Store
 		return new string(world.Select(c => char.IsLetterOrDigit(c) || c == '-' || c == '_' ? c : '_').ToArray());
 	}
 
-	private static string SettingsFileName() => $"{FilePrefix}{s_world}_Settings.xml";
+	private static string SettingsFileName() => $"{FilePrefix}{s_world}_{(s_following ? "Shared" : "Settings")}.xml";
 
 	private static string GridsFileName() => $"{FilePrefix}{s_world}_Grids.xml";
 }

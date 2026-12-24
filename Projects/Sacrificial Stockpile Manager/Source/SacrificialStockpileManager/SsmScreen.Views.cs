@@ -199,7 +199,7 @@ public partial class SsmScreen
 			rows.Add(Row("docked", WarningColor, "Docked to", $"{grid.DockedTo.Name}. Its settings move items; this ship's quotas, type limits and autocraft still run"));
 		}
 		bool automation = rules != null && rules.Automation;
-		rows.Add(Row("set:automation", automation ? GoodColor : WarningColor, "Automation", automation ? "On: limits, sorting and draining are applied" : "Off: nothing is moved (settings are kept)"));
+		rows.Add(Row("set:automation", automation ? GoodColor : WarningColor, "Automation", automation ? SettingsSync.HostRuns(live) ? "On: run by the host's Stockpile Manager" : "On: limits, sorting and draining are applied" : "Off: nothing is moved (settings are kept)"));
 		rows.Add(Row("set:autocraft", rules != null && rules.Autocraft ? GoodColor : (Color?)null, "Autocraft", rules != null && rules.Autocraft ? AutoCraft.YieldsToBaRMaid ? "On: queued in batches when assemblers are free (BaR Maid first)" : "On: quotas are queued in assemblers" : "Off"));
 		bool clean = rules?.DrainOutputs ?? new GridRules().DrainOutputs;
 		rows.Add(Row("set:drain", clean ? GoodColor : (Color?)null, "Clean production blocks", clean ? "On: output emptied, assembler inputs keep only what their queue needs" : "Off"));
@@ -208,13 +208,16 @@ public partial class SsmScreen
 		rows.Add(Row("set:bottles", rules != null && rules.FillBottles ? GoodColor : (Color?)null, "Keep bottles filled", rules != null && rules.FillBottles ? "On: bottles go to a tank to refill (needs Automation)" : "Off"));
 		bool shared = rules != null && rules.IncludeShared;
 		int notYours = grid.Blocks.Count(b => b.NotYours);
-		rows.Add(Row("set:shared", shared ? WarningColor : (Color?)null, "Blocks shared with me", shared ? "Included: faction-shared, shared-with-all and unowned blocks are managed too" : notYours > 0 ? $"Left alone: only your own blocks are touched ({notYours} aren't yours)" : "Left alone: only your own blocks are touched"));
+		rows.Add(Row("set:shared", shared ? WarningColor : (Color?)null, "Blocks shared with me", shared ? "Included: faction-shared, shared-with-all and unowned blocks are managed too" : SettingsSync.Active ? notYours > 0 ? $"Your faction's are managed (settings are shared); {notYours} others left alone" : "Your faction's are managed (settings are shared)" : notYours > 0 ? $"Left alone: only your own blocks are touched ({notYours} aren't yours)" : "Left alone: only your own blocks are touched"));
+		rows.Add(SharingRow());
 		rows.Add(Row("set:name", null, "Chat name (all grids)", $"{TimShared.Personality.DisplayName}  (type /ssm name <name> in chat)"));
 		ShepherdRows(rows, live?.Shepherd, rules, grid.DockedTo != null);
 
 		Vector3D player = MyAPIGateway.Session?.Player?.GetPosition() ?? Vector3D.Zero;
 		string distance = FormatDistance(Vector3D.Distance(player, grid.Position));
-		rows.Add(Row("status", live != null && live.InReach ? GoodColor : live != null ? WarningColor : MutedColor, "Status", live != null && !live.InReach ? $"Loaded ({distance} away), out of reach: automation paused" : live != null ? $"Loaded ({distance} away), updating live" : $"Last seen {Displays.Ago(grid.LastSeenUtc)}, {distance} away"));
+		// Where the host's plugin does the work, this player's distance doesn't matter.
+		bool working = live != null && (live.InReach || SettingsSync.HostRuns(live));
+		rows.Add(Row("status", working ? GoodColor : live != null ? WarningColor : MutedColor, "Status", live != null && !working ? $"Loaded ({distance} away), out of reach: automation paused" : live != null ? $"Loaded ({distance} away), updating live" : $"Last seen {Displays.Ago(grid.LastSeenUtc)}, {distance} away"));
 		rows.Add(Row("type", null, "Type", $"{(grid.IsStation ? "Station" : "Ship")}, {grid.GridIds.Count} grid(s), {grid.BlockCount:N0} blocks"));
 
 		Construct.StorageVolume(grid, out double used, out double max);
@@ -255,6 +258,48 @@ public partial class SsmScreen
 			}
 		}
 		return rows;
+	}
+
+	/// <summary>The Overview row for one set of settings for the whole faction.</summary>
+	private static RowData SharingRow()
+	{
+		const string label = "Share settings (all grids)";
+		string last = SettingsSync.LastChange == null ? "" : ", " + SettingsSync.LastChange;
+		if (SettingsSync.Following)
+		{
+			return Row("set:sync", GoodColor, label, "On: the host's settings; your changes apply to all" + last);
+		}
+		if (!SettingsSync.IsServer)
+		{
+			return Row("set:sync", null, label, "Off: you use your own settings (only the host of the game can share)");
+		}
+		return SettingsSync.Hosting
+			? Row("set:sync", GoodColor, label, $"On: shared with your faction, {SettingsSync.Followers} connected{last}")
+			: Row("set:sync", null, label, "Off: every player has their own settings");
+	}
+
+	private void ToggleSharing()
+	{
+		if (!SettingsSync.IsServer)
+		{
+			ShowMessage(SettingsSync.Following ? "The host shares these settings; only the host can stop that." : "Only the host of the game can share settings.", WarningColor);
+			return;
+		}
+		bool on = !SettingsSync.Hosting;
+		string text = on
+			? "Share your Stockpile Manager settings with your faction, for every grid in this world?\n\n- Faction members with this version of the plugin see your settings and can change them. Every change shows up for everyone.\n- Where you and they set the same thing, yours is kept. What only they had set is added, once per player.\n- Your game does the sorting and crafting; theirs stop, so they no longer work against each other.\n- Blocks shared with the faction are managed too, whoever owns them.\n\nA copy of your settings is kept first."
+			: "Stop sharing? Everyone else goes back to the settings they had before. Yours stay as they are now, with everyone's changes.";
+		MyGuiSandbox.AddScreen(MyGuiSandbox.CreateMessageBox(MyMessageBoxStyleEnum.Info, MyMessageBoxButtonsType.YES_NO, messageCaption: new StringBuilder("Share settings"), messageText: new StringBuilder(text), callback: answer =>
+		{
+			if (answer != MyGuiScreenMessageBox.ResultEnum.YES)
+			{
+				return;
+			}
+			SettingsSync.SwitchHosting(on);
+			ShowMessage(on ? "Settings are shared with your faction. Players in the game get them within 15 seconds." : "Settings are no longer shared.", on ? GoodColor : (Color?)null);
+			_rowsSignature = null;
+			RefreshAll();
+		}));
 	}
 
 	private static readonly string[] ShepherdJobNames = { "Sorting", "Docked ships", "Reactor and generator fuel", "Refineries", "Production output", "Crafting its A quotas", "Bottles" };
@@ -367,6 +412,11 @@ public partial class SsmScreen
 		if (setting == "name")
 		{
 			ShowMessage($"To rename {TimShared.Personality.DisplayName} in chat, type /ssm name <new name> (at most {TimShared.Personality.MaxNameLength} characters; /ssm name alone resets it).", null);
+			return;
+		}
+		if (setting == "sync")
+		{
+			ToggleSharing();
 			return;
 		}
 		GridSnapshot grid = Grid;
@@ -949,6 +999,10 @@ public partial class SsmScreen
 			{
 				// Writing the mode changes the assembler's Custom Data, which is only done on your own blocks.
 				shared = " It isn't yours, so its assembler mode (Custom Data) was left alone.";
+			}
+			else if (role == BlockRole.Manual && !TimShared.AssemblerModes.IsManual(assembler) && Live != null && !Reach.Check(Live, SsmSession.Now))
+			{
+				shared = " You're too far away to change its assembler mode as well (the server would refuse it).";
 			}
 			else if (role == BlockRole.Manual && !TimShared.AssemblerModes.IsManual(assembler))
 			{
