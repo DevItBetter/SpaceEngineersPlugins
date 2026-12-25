@@ -412,7 +412,7 @@ internal static class ShepherdExport
 		{
 			text.Append("\n\nNot exported: " + string.Join(", ", plan.Notes) + ".");
 		}
-		text.Append("\n\nBlocks that already have a SHEPHERD tag are left as they are. Go ahead?");
+		text.Append("\n\nBlocks that already have a SHEPHERD tag are left as they are.");
 		return text.ToString();
 	}
 

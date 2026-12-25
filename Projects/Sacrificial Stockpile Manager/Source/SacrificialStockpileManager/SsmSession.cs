@@ -55,6 +55,9 @@ public class SsmSession : MySessionComponentBase
 
 	private const int SaveTicks = 60 * 120;
 
+	/// <summary>Ticks between looks at whether the world was saved under a new name.</summary>
+	private const int WorldNameTicks = 60;
+
 	/// <summary>Name shown in chat for the plugin's in-character lines (Shared/Personality.cs).</summary>
 	private const string CharacterName = "Stockpile Manager";
 
@@ -208,6 +211,10 @@ public class SsmSession : MySessionComponentBase
 			if (_tick % DisplayTicks == 5)
 			{
 				Displays.Update(this);
+			}
+			if (_tick % WorldNameTicks == 0)
+			{
+				Store.FollowWorldName();
 			}
 			if (_tick % SaveTicks == 0)
 			{

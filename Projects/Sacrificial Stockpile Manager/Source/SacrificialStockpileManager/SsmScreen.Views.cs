@@ -319,19 +319,15 @@ public partial class SsmScreen
 		}
 		bool on = !SettingsSync.Hosting;
 		string text = on
-			? "Share your Stockpile Manager settings with your faction, for every grid in this world?\n\n- Faction members with this version of the plugin see your settings and can change them. Every change shows up for everyone.\n- Where you and they set the same thing, yours is kept. What only they had set is added, once per player.\n- Your game does the sorting and crafting; theirs stop, so they no longer work against each other.\n- Blocks shared with the faction are managed too, whoever owns them.\n\nA copy of your settings is kept first."
-			: "Stop sharing? Everyone else goes back to the settings they had before. Yours stay as they are now, with everyone's changes.";
-		MyGuiSandbox.AddScreen(MyGuiSandbox.CreateMessageBox(MyMessageBoxStyleEnum.Info, MyMessageBoxButtonsType.YES_NO, messageCaption: new StringBuilder("Share settings"), messageText: new StringBuilder(text), callback: answer =>
+			? "This covers every grid in this world.\n\n- Faction members with this version of the plugin see your settings and can change them.\n- Every change shows up for everyone.\n- Where you and they set the same thing, yours is kept.\n- What only they had set is added, once per player.\n- Only your game does the sorting and crafting.\n- Blocks shared with the faction are managed too, whoever owns them.\n\nA copy of your settings is kept first."
+			: "Everyone else goes back to the settings they had before.\n\nYours stay as they are now, with everyone's changes.";
+		ConfirmScreen.Ask(on ? "Share settings with your faction?" : "Stop sharing settings?", text, on ? "Share" : "Stop sharing", () =>
 		{
-			if (answer != MyGuiScreenMessageBox.ResultEnum.YES)
-			{
-				return;
-			}
 			SettingsSync.SwitchHosting(on);
 			ShowMessage(on ? "Settings are shared with your faction. Players in the game get them within 15 seconds." : "Settings are no longer shared.", on ? GoodColor : (Color?)null);
 			_rowsSignature = null;
 			RefreshAll();
-		}));
+		});
 	}
 
 	private static readonly string[] ShepherdJobNames = { "Sorting", "Docked ships", "Reactor and generator fuel", "Refineries", "Production output", "Crafting its A quotas", "Bottles" };
@@ -407,12 +403,8 @@ public partial class SsmScreen
 			ShowMessage(plan.Problem ?? "Nothing to export: every block already has a SHEPHERD tag, and there are no quotas to hand over.", WarningColor);
 			return;
 		}
-		MyGuiSandbox.AddScreen(MyGuiSandbox.CreateMessageBox(MyMessageBoxStyleEnum.Info, MyMessageBoxButtonsType.YES_NO, messageCaption: new StringBuilder("Export setup to SHEPHERD"), messageText: new StringBuilder(ShepherdExport.Describe(plan)), callback: answer =>
+		ConfirmScreen.Ask("Export setup to SHEPHERD?", ShepherdExport.Describe(plan), "Export", () =>
 		{
-			if (answer != MyGuiScreenMessageBox.ResultEnum.YES)
-			{
-				return;
-			}
 			// The box can stay open a while: check reach and ownership again before anything is sent.
 			long me = MyAPIGateway.Session?.Player?.IdentityId ?? 0;
 			if (plan.Block.Closed || plan.Block.OwnerId != me || !ShepherdLink.ScriptsAllowed || !Reach.Check(live, SsmSession.Now))
@@ -425,7 +417,7 @@ public partial class SsmScreen
 			ShowMessage($"Exported to {plan.Block.CustomName}. Its status screen shows what it made of it; the Log view lists every change.", GoodColor);
 			_rowsSignature = null;
 			RefreshAll();
-		}));
+		});
 	}
 
 	private void ChangeSelectedSetting()

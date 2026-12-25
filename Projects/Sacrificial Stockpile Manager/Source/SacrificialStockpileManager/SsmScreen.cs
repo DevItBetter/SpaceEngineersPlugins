@@ -704,11 +704,30 @@ public partial class SsmScreen : MyGuiScreenBase
 			OriginAlign = MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER
 		};
 		_amountBox.TextChanged += box => s_amount = box.Text;
+		_amountBox.EnterPressed += box => OnAmountEntered();
 		Controls.Add(_amountBox);
 
 		if (s_view == View.Block)
 		{
 			AddButton(0.315f, "Accept item", ToggleAcceptItem, EditorY);
+		}
+	}
+
+	/// <summary>Enter in the Amount box: sets the quota, or says which buttons use the amount where there's a choice.</summary>
+	private void OnAmountEntered()
+	{
+		if ((_amountBox?.Text ?? "").Trim().Length == 0)
+		{
+			// Only the buttons clear, so a stray Enter never does.
+			ShowMessage("Type an amount like 500 or 2.5k first.", WarningColor);
+		}
+		else if (s_view == View.Items)
+		{
+			SetQuota(minimum: true);
+		}
+		else
+		{
+			ShowMessage("Press Set minimum or Set maximum to use this amount.", WarningColor);
 		}
 	}
 

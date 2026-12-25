@@ -171,7 +171,7 @@ public partial class SsmScreen
 			return;
 		}
 		int settings = remove.Sum(Store.SettingsCount);
-		StringBuilder text = new StringBuilder($"Remove {remove.Count} grid(s) from the list?\n\n");
+		StringBuilder text = new StringBuilder();
 		text.Append(string.Join("\n", remove.Take(10).Select(g => "- " + g.Name)));
 		if (remove.Count > 10)
 		{
@@ -191,12 +191,8 @@ public partial class SsmScreen
 		{
 			text.Append($"\n\nSkipped (loaded or docked): {string.Join(", ", skipped.Take(10).Select(g => g.Name))}{(skipped.Count > 10 ? $" and {skipped.Count - 10} more" : "")}.");
 		}
-		MyGuiSandbox.AddScreen(MyGuiSandbox.CreateMessageBox(MyMessageBoxStyleEnum.Info, MyMessageBoxButtonsType.YES_NO, messageCaption: new StringBuilder("Remove ticked grids"), messageText: text, callback: answer =>
+		ConfirmScreen.Ask($"Remove {remove.Count} grid(s) from the list?", text.ToString(), "Remove", () =>
 		{
-			if (answer != MyGuiScreenMessageBox.ResultEnum.YES)
-			{
-				return;
-			}
 			int removed = 0;
 			foreach (GridSnapshot grid in remove.Where(Removable))
 			{
@@ -208,6 +204,6 @@ public partial class SsmScreen
 			_gridsSignature = null;
 			_rowsSignature = null;
 			_recreatePending = true;
-		}));
+		});
 	}
 }

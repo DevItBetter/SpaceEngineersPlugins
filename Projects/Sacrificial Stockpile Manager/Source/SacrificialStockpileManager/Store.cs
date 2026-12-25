@@ -82,6 +82,47 @@ internal static class Store
 		}
 	}
 
+	/// <summary>
+	/// Files are named after the world, so when it's saved under another name (Save As), the settings and grids are
+	/// saved under that name too. The old world keeps its own files.
+	/// </summary>
+	public static void FollowWorldName()
+	{
+		if (s_world == null || s_following || MyAPIGateway.Session?.Name == null)
+		{
+			return;
+		}
+		string world = WorldName();
+		if (world == s_world)
+		{
+			return;
+		}
+		string old = s_world;
+		s_world = world;
+		KeepReplacedSettings();
+		// Written right away, not in the background: this can be on the way out of the world.
+		Write(SettingsFileName(), MyAPIGateway.Utilities.SerializeToXML(s_settings), ++s_saveSequence);
+		s_gridsDirty = true;
+		MyLog.Default.WriteLineAndConsole($"[SSM] World {old} is now saved as {world}; its settings are kept under that name too");
+	}
+
+	/// <summary>Another world had this name before: keeps a copy of its settings before they're written over.</summary>
+	private static void KeepReplacedSettings()
+	{
+		try
+		{
+			if (PluginStorage.FileExists(SettingsFileName(), typeof(Store)))
+			{
+				using TextReader reader = PluginStorage.Read(SettingsFileName(), typeof(Store));
+				Write($"{FilePrefix}{s_world}_Settings_Replaced.xml", reader.ReadToEnd(), ++s_saveSequence);
+			}
+		}
+		catch (Exception e)
+		{
+			MyLog.Default.WriteLineAndConsole($"[SSM] Could not keep the earlier settings of {s_world}: {e}");
+		}
+	}
+
 	/// <summary>Reads the settings file. Returns true when it was in an older format and should be saved again.</summary>
 	private static bool ReadSettings()
 	{
@@ -136,6 +177,7 @@ internal static class Store
 	{
 		if (s_world != null)
 		{
+			FollowWorldName();
 			SaveGrids(background: false);
 		}
 		s_world = null;

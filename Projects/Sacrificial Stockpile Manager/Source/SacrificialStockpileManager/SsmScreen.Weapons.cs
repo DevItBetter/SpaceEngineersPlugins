@@ -29,6 +29,7 @@ public partial class SsmScreen
 			OriginAlign = MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER
 		};
 		_perWeaponMinBox.TextChanged += box => s_perWeaponMin = box.Text;
+		_perWeaponMinBox.EnterPressed += box => SetPerWeapon();
 		Controls.Add(_perWeaponMinBox);
 		AddLabel(-0.16f, EditorY, "maximum");
 		_perWeaponMaxBox = new MyGuiControlTextbox(new Vector2(-0.07f, EditorY + BoxNudge), s_perWeaponMax, 8)
@@ -37,6 +38,7 @@ public partial class SsmScreen
 			OriginAlign = MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER
 		};
 		_perWeaponMaxBox.TextChanged += box => s_perWeaponMax = box.Text;
+		_perWeaponMaxBox.EnterPressed += box => SetPerWeapon();
 		Controls.Add(_perWeaponMaxBox);
 		AddLabel(0.04f, EditorY, "magazines (maximum may be blank)");
 	}
