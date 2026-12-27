@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PluginData xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xsi:type="GitHubPlugin">
+  <Id>DevItBetter/HudCoordinates</Id>
+  <RepoId>DevItBetter/SpaceEngineersPlugins</RepoId>
+  <FriendlyName>HUD Coordinates</FriendlyName>
+  <Author>DevItBetter</Author>
+  <Tooltip>Shows your current coordinates on the HUD. Ctrl+' turns it on or off, Ctrl+Shift+' copies your position as a GPS.</Tooltip>
+  <Description>Shows your live X, Y and Z on the HUD, on foot, in a ship or while remote controlling. Ctrl+' turns it on or off, Ctrl+Shift+' copies your position as a GPS line. Chat: /coords (on or off), /coords copy, /coords alt (height above the planet's surface), /coords pos X Y (0 to 1), /coords size N, /coords reset. Client-side only.</Description>
+  <Commit>94847ac0492b1f6a4b9eee6cfb56889942c4e3d5</Commit>
+  <SourceDirectories>
+    <Directory>Source/</Directory>
+  </SourceDirectories>
+</PluginData>

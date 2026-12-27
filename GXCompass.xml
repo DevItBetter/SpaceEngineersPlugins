@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PluginData xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xsi:type="GitHubPlugin">
+  <Id>DevItBetter/GXCompass</Id>
+  <RepoId>DevItBetter/SpaceEngineersPlugins</RepoId>
+  <FriendlyName>GX Compass (degrees + cardinal directions)</FriendlyName>
+  <Author>GyverX, modified by DevItBetter</Author>
+  <Tooltip>GX Compass showing degrees, with N/E/S/W in place of 0/90/180/270.</Tooltip>
+  <Description>A modified version of GyverX's GX Compass, a movable, recolorable compass and clock on the HUD. It shows degrees with N, E, S and W in place of 0, 90, 180 and 270. Letters only or degrees only are still available in the settings, or with /gxc style letters|degrees|mixed. Client-side only. Turn off the normal GX Compass when this is on.</Description>
+  <Commit>89b36fd83c63427094facca67a803f72d4cc720d</Commit>
+  <SourceDirectories>
+    <Directory>Source/</Directory>
+  </SourceDirectories>
+</PluginData>
