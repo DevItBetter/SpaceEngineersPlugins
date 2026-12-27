@@ -1,4 +1,4 @@
-# GX Compass (Degrees + Cardinal Directions)
+# GX Compass (degrees + cardinal directions)
 
 A modified version of [GyverX's GX Compass](https://github.com/GyverX1/GXCompass) (0BSD), a [Pulsar](https://github.com/SpaceGT/Pulsar) plugin for Space Engineers that draws a compass and clock on the HUD. Based on commit 569235d.
 
@@ -12,4 +12,4 @@ Turn off the normal GX Compass when this one is on.
 2. Copy this line and click **Add Remote Hub**; the boxes fill themselves in:
    `sehub/devitbetter/SpaceEngineersPlugins/gx-compass`
 3. Click **Add**, then **Apply**.
-4. In the plugin list, click **+**, turn on **GX Compass (Degrees + Cardinal Directions)**, click **Apply** and restart.
+4. In the plugin list, click **+**, turn on **GX Compass (degrees + cardinal directions)**, click **Apply** and restart.
