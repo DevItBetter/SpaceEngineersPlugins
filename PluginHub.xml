@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PluginData xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xsi:type="GitHubPlugin">
+  <Id>DevItBetter/InvisibleObjectsFix</Id>
+  <RepoId>DevItBetter/SpaceEngineersPlugins</RepoId>
+  <FriendlyName>Invisible Objects Fix (Linux)</FriendlyName>
+  <Author>DevItBetter</Author>
+  <Tooltip>Stops blocks from staying invisible after a world loads.</Tooltip>
+  <Description>On Linux, some objects can stay invisible until the game is restarted, because the renderer looks for them under a model path with different upper and lower case. This makes that match ignore case and slashes, and asks again for the model of anything still invisible. Drawing only: it changes nothing in the world. It writes a line to the game log when it repairs something.</Description>
+  <Platforms>Linux</Platforms>
+  <Commit>7c260f3149f6f9aad789c8af5a2aa480d93030cd</Commit>
+  <SourceDirectories>
+    <Directory>Source/</Directory>
+  </SourceDirectories>
+</PluginData>

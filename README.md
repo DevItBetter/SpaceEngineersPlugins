@@ -10,7 +10,8 @@ It only changes what is drawn on your own screen. It changes nothing in the worl
 
 1. Start Pulsar with the `-sources` option, then open **Plugins** > **Sources**.
 2. Copy this line and click **Add Remote Hub**; the boxes fill themselves in:
-   `sehub/DevItBetter/SpaceEngineersPlugins/invisible-objects-fix`
+   `sehub/devitbetter/spaceengineersplugins/invisible-objects-fix`
+   (All lowercase on purpose: Pulsar allows one hub per repo name, so this keeps it apart from the other plugins in this repo.)
 3. Click **Add**, then **Apply**.
 4. In the plugin list, click **+**, turn on **Invisible Objects Fix (Linux)**, click **Apply** and restart.
 
