@@ -38,7 +38,7 @@ public partial class SsmScreen
 		};
 		_perWeaponMaxBox.TextChanged += box => s_perWeaponMax = box.Text;
 		Controls.Add(_perWeaponMaxBox);
-		AddLabel(0.04f, EditorY, "magazines (maximum may be blank)");
+		AddLabel(0.04f, EditorY, "magazines");
 	}
 
 	private List<AmmoGroup> AmmoGroups(GridSnapshot grid, out long unit)
