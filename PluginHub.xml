@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PluginData xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xsi:type="GitHubPlugin">
+  <Id>DevItBetter/ConveyorPaint</Id>
+  <RepoId>DevItBetter/SpaceEngineersPlugins</RepoId>
+  <FriendlyName>Conveyor Paint</FriendlyName>
+  <Author>DevItBetter</Author>
+  <Tooltip>Chat command /pconv paints every conveyor connected to the one you are looking at.</Tooltip>
+  <Description>Look at a conveyor block and type /paintconveyors (or /pconv) in chat. Follows the conveyor network on that grid and paints every tube, duct, junction, sorter, converter, frame and cap with your selected colour and skin (respecting the colour picker's apply toggles). "/pconv stop" stops at containers and machines; "/pconv undo" restores the last paint.</Description>
+  <Commit>3f2ac023b394d64d0e65c3278084d3788b0a5cb4</Commit>
+  <SourceDirectories>
+    <Directory>Source/</Directory>
+  </SourceDirectories>
+</PluginData>
