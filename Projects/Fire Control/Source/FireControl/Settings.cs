@@ -33,6 +33,11 @@ internal static class Settings
 
 	public static bool Hud = true;
 
+	/// <summary>Top-left corner of the HUD line, 0-1 across and down the screen. Default: bottom left, above the game's status panel.</summary>
+	public static float HudX = 0.02f;
+
+	public static float HudY = 0.76f;
+
 	public static StickButton Get(StickAction action)
 	{
 		return s_binds[(int)action];
@@ -108,6 +113,14 @@ internal static class Settings
 			{
 				Hud = on;
 			}
+			if (values.TryGetValue("HudX", out string hx) && float.TryParse(hx, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float x) && x >= 0f && x <= 1f)
+			{
+				HudX = x;
+			}
+			if (values.TryGetValue("HudY", out string hy) && float.TryParse(hy, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float y) && y >= 0f && y <= 1f)
+			{
+				HudY = y;
+			}
 		}
 		catch (Exception ex)
 		{
@@ -126,6 +139,8 @@ internal static class Settings
 					writer.WriteLine(action + "=" + s_binds[(int)action]);
 				}
 				writer.WriteLine("Hud=" + Hud);
+				writer.WriteLine("HudX=" + HudX.ToString(System.Globalization.CultureInfo.InvariantCulture));
+				writer.WriteLine("HudY=" + HudY.ToString(System.Globalization.CultureInfo.InvariantCulture));
 			}
 		}
 		catch (Exception ex)

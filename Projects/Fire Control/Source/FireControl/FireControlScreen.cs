@@ -29,12 +29,16 @@ public class FireControlScreen : MyGuiScreenBase
 
 	private StickAction? _capturing;
 
+	/// <summary>True while the window is open; the HUD line waits for it to close before it can be moved.</summary>
+	public static bool IsOpen { get; private set; }
+
 	public FireControlScreen()
 		: base(new Vector2(0.5f, 0.5f), MyGuiConstants.SCREEN_BACKGROUND_COLOR, new Vector2(0.7f, 0.82f))
 	{
 		EnabledBackgroundFade = true;
 		m_closeOnEsc = true;
 		CanHideOthers = true;
+		IsOpen = true;
 		// Picks up a stick plugged in since the last look.
 		StickInput.Rescan();
 		RecreateControls(constructor: true);
@@ -78,9 +82,14 @@ public class FireControlScreen : MyGuiScreenBase
 			Settings.Hud = box.IsChecked;
 			Settings.Save();
 		};
-		hud.SetToolTip("Shows a line at the top of the screen while seated: the selected group or gun and whether it's firing. Also /fc hud.");
+		hud.SetToolTip("Shows a line at the bottom left of the screen while seated: the selected group or gun and whether it's firing. Also /fc hud.");
 		AddMain(hud);
 		AddMain(new MyGuiControlLabel(new Vector2(-0.27f, below), null, "Show the HUD line while seated", null, 0.8f, "White", MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER));
+		AddButton(0.2f, below, 0.2f, "Move HUD line", () =>
+		{
+			Hud.RequestMove();
+			CloseScreen();
+		}).SetToolTip("Closes this window; then move the mouse to place the line and left click to keep it there. Esc or right click puts it back.");
 
 		_status = new MyGuiControlLabel(new Vector2(-0.31f, below + 0.05f), null, "", null, 0.75f, "Blue", MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER);
 		AddMain(_status);
@@ -185,6 +194,7 @@ public class FireControlScreen : MyGuiScreenBase
 
 	protected override void OnClosed()
 	{
+		IsOpen = false;
 		FireControlSession.Capturing = false;
 		FireControlSession.Captured = null;
 		base.OnClosed();
@@ -231,7 +241,7 @@ public class FireControlScreen : MyGuiScreenBase
 		"- Fixed: their targeting (grids, projectiles, characters, meteors) is switched off, so after a few seconds they rest at their home position and Fire fires them along it. Home is relative to how the turret is mounted. WeaponCore weapons that need a target to fire won't fire in this mode unless you turn on their own Override switch in the terminal; Fire Control leaves that switch alone.\n" +
 		"Switching sends the same setting changes you would make by hand in the terminal, a few per tick. Fire Control remembers what each turret had and puts it back when the group goes back to Turret AI, so change turret settings by hand only in Turret AI mode. The HUD line shows the mode.\n\n" +
 		"HUD LINE\n" +
-		"While seated, a line at the top of the screen shows the group or gun selected and whether it's firing (red while firing). Turn it off here or with /fc hud; changes of selection still show for a moment.\n\n" +
+		"While seated, a line at the bottom left of the screen (above the game's status panel) shows the group or gun selected and whether it's firing (red while firing). Turn it off here or with /fc hud; changes of selection still show for a moment. Move HUD line closes this window and lets you place it with the mouse; it hides with the game's HUD.\n\n" +
 		"WHAT IT DOES AND DOESN'T DO\n" +
 		"Fire uses each weapon's own Shoot On / Shoot Off action, the same one a toolbar slot runs, so the server sees ordinary player fire. Fire Control never aims, picks targets or fires on its own, and fires no faster than the weapons allow. Turrets aim the way WeaponCore aims them: at targets of their own in Turret AI mode, at your crosshair in Crosshair mode. The stick does nothing while a window or chat is open, and held fire stops then. WeaponCore's own Shoot Mode on each weapon still applies.\n\n" +
 		"CHAT\n" +

@@ -6,7 +6,7 @@ A client-side Pulsar plugin for Space Engineers that puts your ship's weapon gro
 - **Group or single gun**: fire the whole group, or pick one gun of it and fire that alone.
 - **Hold to fire**: fires while the button is held and stops when you let go. Changing the selection while holding moves the fire to the new pick.
 - **Turret modes** per group, for WeaponCore turrets: *Turret AI* (they track and shoot on their own, as you set them up), *Crosshair* (WeaponCore's Manual mode: they aim where your crosshair points, like forward guns) or *Fixed* (targeting off: they rest at their home position and fire along it).
-- **HUD line**: the selected group or gun and whether it's firing (red while firing). Can be switched off; changes of selection still show for a moment.
+- **HUD line**: the selected group or gun and whether it's firing (red while firing). Bottom left by default, above the game's status panel; *Move HUD line* in the window places it with the mouse. Hidden with the game's HUD. Can be switched off; changes of selection still show for a moment.
 
 Fire Control never aims, picks targets or fires on its own; turrets aim the way WeaponCore aims them. It presses the same *Shoot On* / *Shoot Off* action a toolbar slot does, only while you hold the button, and no faster than the weapons allow.
 
@@ -48,7 +48,7 @@ Fire Control never aims, picks targets or fires on its own; turrets aim the way 
 
 | File (plugin local storage) | What |
 |---|---|
-| `FireControl_Settings.txt` | The button bindings and the HUD switch, the same in every world |
+| `FireControl_Settings.txt` | The button bindings, the HUD switch and its position, the same in every world |
 | `FireControl_<world>_Turrets.txt` | Each group's turret mode and the turret settings to put back |
 
 ## Build

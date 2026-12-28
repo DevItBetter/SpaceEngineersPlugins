@@ -27,8 +27,6 @@ public class FireControlSession : MySessionComponentBase
 
 	private int _tick;
 
-	private IMyHudNotification _hud;
-
 	private string _flash;
 
 	private int _flashUntil;
@@ -69,8 +67,7 @@ public class FireControlSession : MySessionComponentBase
 			StickInput.Stop();
 			MyAPIGateway.Utilities.MessageEntered -= OnMessageEntered;
 			PluginSwitcher.Unregister();
-			_hud?.Hide();
-			_hud = null;
+			Hud.Close();
 		}
 		catch (Exception ex)
 		{
@@ -122,9 +119,13 @@ public class FireControlSession : MySessionComponentBase
 		{
 			Armory.Refresh(seat);
 		}
+		Hud.Update(FireControlScreen.IsOpen);
 		if (seat == null)
 		{
-			_hud?.Hide();
+			if (!Hud.Moving)
+			{
+				Hud.Hide();
+			}
 			return;
 		}
 
@@ -202,21 +203,13 @@ public class FireControlSession : MySessionComponentBase
 
 	private void UpdateHud()
 	{
-		bool show = Armory.Groups.Count > 0 && (Settings.Hud || _tick < _flashUntil);
+		bool show = Hud.Moving || Armory.Groups.Count > 0 && (Settings.Hud || _tick < _flashUntil);
 		if (!show)
 		{
-			_hud?.Hide();
+			Hud.Hide();
 			return;
 		}
-		if (_hud == null)
-		{
-			_hud = MyAPIGateway.Utilities.CreateNotification("", 300, "White");
-		}
-		_hud.Text = Settings.Hud ? Armory.Status() : _flash;
-		_hud.Font = Armory.Firing ? "Red" : "White";
-		// Shown again every few ticks with a short life, so it stays while seated and goes soon after.
-		_hud.AliveTime = 300;
-		_hud.Show();
+		Hud.Show(Settings.Hud || Hud.Moving ? Armory.Status() : _flash, Armory.Firing);
 	}
 
 	private static string ToolboxStatus()
