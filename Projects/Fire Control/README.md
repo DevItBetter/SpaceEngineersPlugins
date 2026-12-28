@@ -2,7 +2,7 @@
 
 A client-side Pulsar plugin for Space Engineers that puts your ship's weapon groups on your joystick or HOTAS. Cycle through the weapon groups and the guns in them with stick buttons or the hat, hold a button to fire the whole group or just one gun, and see what's selected in a line on the HUD. Your toolbar stays exactly as it is.
 
-- **Weapon groups**: the block groups (terminal, K) on the ship you're seated in that hold at least one weapon you can use, in name order. Only the weapons in a group count. WeaponCore weapons and vanilla guns both work.
+- **Weapon groups**: the block groups (terminal, K) on the ship you're flying (cockpit, control seat or remote control; not cryo chambers or passenger seats) that hold at least one weapon you can use, in name order. Only the weapons in a group count. WeaponCore weapons and vanilla guns both work.
 - **Group or single gun**: fire the whole group, or pick one gun of it and fire that alone.
 - **Hold to fire**: fires while the button is held and stops when you let go. Changing the selection while holding moves the fire to the new pick.
 - **Turret modes** per group, for WeaponCore turrets: *Turret AI* (they track and shoot on their own, as you set them up), *Crosshair* (WeaponCore's Manual mode: they aim where your crosshair points, like forward guns) or *Fixed* (targeting off: they rest at their home position and fire along it).

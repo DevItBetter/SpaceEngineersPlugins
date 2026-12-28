@@ -200,7 +200,7 @@ public class FireControlScreen : MyGuiScreenBase
 			_bindLabels[i].ColorMask = waiting ? new Vector4(1f, 0.85f, 0.3f, 1f) : Vector4.One;
 		}
 		_status.Text = Sticks();
-		_selection.Text = Armory.Seat == null ? "Sit in a cockpit or control seat to see its weapon groups." : $"{Armory.Groups.Count} weapon group(s). {Armory.Status()}";
+		_selection.Text = Armory.Seat == null ? "Sit in a cockpit, control seat or remote control to see its weapon groups (not a cryo chamber or passenger seat)." : $"{Armory.Groups.Count} weapon group(s). {Armory.Status()}";
 	}
 
 	/// <summary>The joysticks Fire Control can read, or why it falls back to the game's two.</summary>
@@ -214,7 +214,7 @@ public class FireControlScreen : MyGuiScreenBase
 	private const string HelpText =
 		"Fire Control lets you pick and fire your ship's weapon groups from joystick or HOTAS buttons while you fly. It works with the toolbar you already have and changes nothing on it.\n\n" +
 		"WEAPON GROUPS\n" +
-		"Make block groups in the terminal (K), as usual, for example \"Railguns\" or \"Missiles\". Every group on the ship you're seated in that holds at least one weapon you can use shows up, in name order. Only the weapons in it count; other blocks in the group are skipped. WeaponCore weapons and vanilla guns both work.\n\n" +
+		"Make block groups in the terminal (K), as usual, for example \"Railguns\" or \"Missiles\". Every group on the ship you're flying (from a cockpit, control seat or remote control; not a cryo chamber or passenger seat) that holds at least one weapon you can use shows up, in name order. Only the weapons in it count; other blocks in the group are skipped. WeaponCore weapons and vanilla guns both work.\n\n" +
 		"BUTTONS\n" +
 		"Click Bind on a row, then press the stick button or hat direction for it. Click Bind again to cancel, Clear to unbind. One button does one thing: binding it again moves it.\n" +
 		"- Next / Previous group: cycle through the weapon groups.\n" +

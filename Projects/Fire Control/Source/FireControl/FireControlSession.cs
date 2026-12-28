@@ -107,7 +107,12 @@ public class FireControlSession : MySessionComponentBase
 		{
 			Captured?.Invoke(pressed);
 		}
+		// Only seats that fly the ship (cockpits, control seats, remote controls): not cryo chambers or passenger seats.
 		IMyShipController seat = MyAPIGateway.Session?.ControlledObject as IMyShipController;
+		if (seat != null && (seat is IMyCryoChamber || !seat.CanControlShip))
+		{
+			seat = null;
+		}
 		if (seat != Armory.Seat)
 		{
 			Armory.StopFire();
