@@ -29,6 +29,7 @@ The plugins talk over a private mod message channel (`0x54494D5F53574954`, "TIM_
 | Fat Albert | Fat Albert | Main window |
 | Fire Control | Fire Control | Main window (stick bindings, HUD switch) |
 | Hush | Hush | Main window (blocks, types) |
+| Ironclad | Ironclad | Main window |
 | OreScout | OreScout | Marker library |
 | Quiet Skies | Quiet Skies | Main window (signal marker filter) |
 | Radar Tech | Radar Tech | Main window (range finder settings, last reading) |
@@ -153,6 +154,8 @@ Each character's name shows in its own colour, picked so none is a colour the ga
 | Tripwire | Sentry steel | 176, 196, 222 |
 | Tally | Ink plum | 170, 110, 160 |
 | Hush | Lavender | 190, 170, 230 |
+| Surveyor | Blueprint cyan | 175, 238, 238 |
+| Shipwright | Weld-arc blue | 100, 149, 237 |
 | Shepherd (guest of Stockpile Manager) | Slate gray | 112, 128, 144 |
 | Any other | Apricot | 255, 180, 110 |
 
