@@ -99,12 +99,12 @@ public partial class DamageReportScreen : MyGuiScreenBase
 		_rows = new MyGuiControlTable
 		{
 			Position = new Vector2(-0.42f, -0.235f),
-			Size = new Vector2(0.53f, 0.4f),
+			Size = new Vector2(0.46f, 0.4f),
 			OriginAlign = MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_TOP,
 			ColumnsCount = 3,
 			VisibleRowsCount = 10
 		};
-		_rows.SetCustomColumnWidths(new float[] { 0.38f, 0.2f, 0.42f });
+		_rows.SetCustomColumnWidths(new float[] { 0.4f, 0.22f, 0.38f });
 		_rows.SetColumnName(0, new StringBuilder("Block"));
 		_rows.SetColumnName(1, new StringBuilder("Position"));
 		_rows.SetColumnName(2, new StringBuilder("Detail"));
@@ -115,8 +115,8 @@ public partial class DamageReportScreen : MyGuiScreenBase
 
 		_parts = new MyGuiControlTable
 		{
-			Position = new Vector2(0.125f, -0.235f),
-			Size = new Vector2(0.295f, 0.4f),
+			Position = new Vector2(0.055f, -0.235f),
+			Size = new Vector2(0.365f, 0.4f),
 			OriginAlign = MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_TOP,
 			ColumnsCount = 3,
 			VisibleRowsCount = 10
