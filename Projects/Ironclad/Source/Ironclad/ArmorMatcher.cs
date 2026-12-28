@@ -31,7 +31,8 @@ internal sealed class ArmorMatcher
 	private readonly Dictionary<string, Pair> _pairs = new Dictionary<string, Pair>();
 
 	/// <summary>Every plain block loaded: subtype to (display name, edge type).</summary>
-	private readonly Dictionary<string, (string Name, string Edge)> _plain = new Dictionary<string, (string, string)>();
+	/// <remarks>Modded is false for base-game and DLC blocks.</remarks>
+	private readonly Dictionary<string, (string Name, string Edge, bool Modded)> _plain = new Dictionary<string, (string, string, bool)>();
 
 	public int ModdedPairs { get; private set; }
 
@@ -51,7 +52,7 @@ internal sealed class ArmorMatcher
 			if (def.Id.TypeId == typeof(MyObjectBuilder_CubeBlock) && !string.IsNullOrEmpty(def.Id.SubtypeName))
 			{
 				plain[def.Id.SubtypeName] = def;
-				_plain[def.Id.SubtypeName] = (def.DisplayNameText ?? def.Id.SubtypeName, def.EdgeType ?? "");
+				_plain[def.Id.SubtypeName] = (def.DisplayNameText ?? def.Id.SubtypeName, def.EdgeType ?? "", def.Context != null && !def.Context.IsBaseGame);
 			}
 		}
 		foreach (MyCubeBlockDefinition light in plain.Values)
@@ -162,8 +163,10 @@ internal sealed class ArmorMatcher
 	}
 
 	/// <summary>
-	/// For the "left as it is" list: a plain block that looks like light armor (its name says armor or light, or the game
-	/// calls its edges light) and isn't heavy already.
+	/// For the "left as it is" list: a plain block that looks like light armor (its name says armor or light, or, for a modded
+	/// block, the game
+	/// calls its edges light) and isn't heavy already. Vanilla and DLC blocks go by name only: beams, barred windows and
+	/// other light-edged decoration were never armor and have no heavy version.
 	/// </summary>
 	public bool LooksLikeLightArmor(string subtype)
 	{
@@ -176,7 +179,7 @@ internal sealed class ArmorMatcher
 		{
 			return false;
 		}
-		return (known && info.Edge == "Light")
+		return (known && info.Modded && info.Edge == "Light")
 			|| subtype.IndexOf("armor", StringComparison.OrdinalIgnoreCase) >= 0
 			|| subtype.IndexOf("armour", StringComparison.OrdinalIgnoreCase) >= 0
 			|| subtype.IndexOf("light", StringComparison.OrdinalIgnoreCase) >= 0;
