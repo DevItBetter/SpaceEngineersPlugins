@@ -20,6 +20,9 @@ internal static class Settings
 	public static string DisplayName = "";
 
 	/// <summary>The HUD overlay on or off, its hotkey and its top-left corner in GUI coordinates (0-1 is the 4:3 middle of the screen; wide screens reach past it).</summary>
+	/// <summary>Outline missing, damaged and changed blocks in the world.</summary>
+	public static bool Highlight;
+
 	public static bool Hud;
 
 	public static string HudKey = "Ctrl+Alt+D";
@@ -58,6 +61,7 @@ internal static class Settings
 			{
 				DisplayName = displayName;
 			}
+			Highlight = values.TryGetValue("Highlight", out string highlight) ? highlight == "1" : Highlight;
 			Hud = values.TryGetValue("Hud", out string hud) ? hud == "1" : Hud;
 			if (values.TryGetValue("HudKey", out string hudKey) && hudKey.Length > 0)
 			{
@@ -85,6 +89,7 @@ internal static class Settings
 			writer.WriteLine("CountPaint=" + (CountPaint ? "1" : "0"));
 			writer.WriteLine("Personality=" + Chattiness);
 			writer.WriteLine("DisplayName=" + DisplayName);
+			writer.WriteLine("Highlight=" + (Highlight ? "1" : "0"));
 			writer.WriteLine("Hud=" + (Hud ? "1" : "0"));
 			writer.WriteLine("HudKey=" + HudKey);
 			writer.WriteLine("HudX=" + HudX.ToString("0.###", CultureInfo.InvariantCulture));

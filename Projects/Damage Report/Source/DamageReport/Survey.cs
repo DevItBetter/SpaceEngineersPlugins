@@ -27,6 +27,11 @@ internal sealed class Row
 
 	public Vector3I Cell;
 
+	/// <summary>The block's footprint in grid cells (the planned one for a missing block), for the in-world highlight.</summary>
+	public Vector3I Min;
+
+	public Vector3I Max;
+
 	public string Detail = "";
 
 	public string CellText => $"{Cell.X}, {Cell.Y}, {Cell.Z}";
@@ -169,7 +174,8 @@ internal sealed class Survey
 		MySlimBlock real = Grid.GetCubeBlock(planned.Cell);
 		if (real == null)
 		{
-			Rows.Add(new Row { Kind = RowKind.Missing, Name = name, Cell = planned.Cell, Detail = definition == null ? "block type not loaded in this world" : "" });
+			Footprint(definition, planned, out Vector3I min, out Vector3I max);
+			Rows.Add(new Row { Kind = RowKind.Missing, Name = name, Cell = planned.Cell, Min = min, Max = max, Detail = definition == null ? "block type not loaded in this world" : "" });
 			AddAll(Parts, definition);
 			return;
 		}
@@ -179,7 +185,7 @@ internal sealed class Survey
 			Conflicts++;
 			string now = Name(real.BlockDefinition, null);
 			bool variant = definition != null && !string.IsNullOrEmpty(definition.BlockPairName) && definition.BlockPairName == real.BlockDefinition?.BlockPairName;
-			Rows.Add(new Row { Kind = RowKind.Changed, Name = name, Cell = planned.Cell, Detail = (variant ? "other variant: " : "other block: ") + now });
+			Rows.Add(new Row { Kind = RowKind.Changed, Name = name, Cell = planned.Cell, Min = real.Min, Max = real.Max, Detail = (variant ? "other variant: " : "other block: ") + now });
 			AddAll(ChangedParts, definition);
 			return;
 		}
@@ -190,7 +196,7 @@ internal sealed class Survey
 		if (rotated)
 		{
 			damage.Insert(0, "rotated");
-			Rows.Add(new Row { Kind = RowKind.Changed, Name = name, Cell = planned.Cell, Detail = string.Join(", ", damage) });
+			Rows.Add(new Row { Kind = RowKind.Changed, Name = name, Cell = planned.Cell, Min = real.Min, Max = real.Max, Detail = string.Join(", ", damage) });
 			AddAll(ChangedParts, definition);
 			return;
 		}
@@ -200,7 +206,7 @@ internal sealed class Survey
 			{
 				damage.Add("repainted");
 			}
-			Rows.Add(new Row { Kind = RowKind.Damaged, Name = name, Cell = planned.Cell, Detail = string.Join(", ", damage) });
+			Rows.Add(new Row { Kind = RowKind.Damaged, Name = name, Cell = planned.Cell, Min = real.Min, Max = real.Max, Detail = string.Join(", ", damage) });
 			_scratch.Clear();
 			real.GetMissingComponents(_scratch);
 			foreach (KeyValuePair<string, int> part in _scratch)
@@ -211,10 +217,24 @@ internal sealed class Survey
 		}
 		if (repainted)
 		{
-			Rows.Add(new Row { Kind = RowKind.Changed, Name = name, Cell = planned.Cell, Detail = "repainted (no parts needed)" });
+			Rows.Add(new Row { Kind = RowKind.Changed, Name = name, Cell = planned.Cell, Min = real.Min, Max = real.Max, Detail = "repainted (no parts needed)" });
 			return;
 		}
 		Rows.Add(new Row { Kind = RowKind.Ok, Name = name, Cell = planned.Cell });
+	}
+
+	/// <summary>Where a planned block would sit: the plan keeps its position cell (MySlimBlock.Position), so work back to its Min.</summary>
+	private static void Footprint(MyCubeBlockDefinition definition, PlanBlock planned, out Vector3I min, out Vector3I max)
+	{
+		min = max = planned.Cell;
+		if (definition == null || !Base6Directions.IsValidBlockOrientation(planned.Forward, planned.Up))
+		{
+			return;
+		}
+		MyBlockOrientation orientation = new MyBlockOrientation(planned.Forward, planned.Up);
+		Vector3I offset = MySlimBlock.ComputePositionInGrid(new MatrixI(orientation), definition, Vector3I.Zero);
+		min = planned.Cell - offset;
+		MySlimBlock.ComputeMax(definition, orientation, ref min, out max);
 	}
 
 	/// <summary>What's wrong with a block that's in the right place: missing parts, lost integrity, deformation.</summary>

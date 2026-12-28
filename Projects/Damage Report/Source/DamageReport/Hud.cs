@@ -71,27 +71,37 @@ internal static class Hud
 	public static void Update()
 	{
 		CheckHotkey();
-		if (!Settings.Hud)
+		if (!Settings.Hud && !Settings.Highlight)
 		{
 			Close();
+			Highlight.Clear();
 			return;
 		}
-		if (s_screen == null || s_screen.State == MyGuiScreenState.CLOSED)
+		if (!Settings.Hud)
 		{
-			s_screen = new HudScreen();
-			MyGuiSandbox.AddScreen(s_screen);
+			CloseScreen();
 		}
-		if (s_moveRequested && !DamageReportScreen.IsOpen)
+		else
 		{
-			s_moveRequested = false;
-			MyGuiSandbox.AddScreen(new MoveScreen(s_screen));
+			if (s_screen == null || s_screen.State == MyGuiScreenState.CLOSED)
+			{
+				s_screen = new HudScreen();
+				MyGuiSandbox.AddScreen(s_screen);
+			}
+			if (s_moveRequested && !DamageReportScreen.IsOpen)
+			{
+				s_moveRequested = false;
+				MyGuiSandbox.AddScreen(new MoveScreen(s_screen));
+			}
+			// The game's own HUD hidden (Tab) hides this too.
+			s_screen.Hidden = MyAPIGateway.Session?.Config?.HudState == 0;
 		}
-		// The game's own HUD hidden (Tab) hides this too.
-		s_screen.Hidden = MyAPIGateway.Session?.Config?.HudState == 0;
+		// The same survey feeds the HUD and the in-world highlight.
 		if (s_survey != null)
 		{
 			if (s_survey.Step())
 			{
+				Highlight.Set(s_survey);
 				Show(s_survey);
 				s_survey = null;
 			}
@@ -105,9 +115,20 @@ internal static class Hud
 		Start();
 	}
 
+	/// <summary>Checks again on the next tick (after the highlight is turned on, say).</summary>
+	public static void RefreshSoon()
+	{
+		s_tick = RefreshTicks - 1;
+	}
+
 	public static void Close()
 	{
 		s_survey = null;
+		CloseScreen();
+	}
+
+	private static void CloseScreen()
+	{
 		if (s_screen != null)
 		{
 			s_screen.CloseScreen();
@@ -142,19 +163,22 @@ internal static class Hud
 		MyCubeGrid grid = PickGrid();
 		if (grid == null)
 		{
-			s_screen.SetLines(("Damage Report: pilot a grid, or pick one in the window (/dr)", MutedColor));
+			Highlight.Clear();
+			Lines(("Damage Report: pilot a grid, or pick one in the window (/dr)", MutedColor));
 			return;
 		}
 		string name = grid.DisplayName ?? "grid";
 		if (!Grids.CanRead(grid, out string why))
 		{
-			s_screen.SetLines(($"Damage Report: {name}", Color.White), (why, MutedColor));
+			Highlight.Clear();
+			Lines(($"Damage Report: {name}", Color.White), (why, MutedColor));
 			return;
 		}
 		Plan plan = PlanStore.Get(grid.EntityId);
 		if (plan == null)
 		{
-			s_screen.SetLines(($"Damage Report: {name} has no plan. Line it up in the window (/dr)", MutedColor));
+			Highlight.Clear();
+			Lines(($"Damage Report: {name} has no plan. Line it up in the window (/dr)", MutedColor));
 			return;
 		}
 		s_survey = new Survey(plan, grid);
@@ -165,12 +189,12 @@ internal static class Hud
 		string name = survey.Grid.DisplayName ?? "grid";
 		if (survey.Lost)
 		{
-			s_screen.SetLines(($"Damage Report: {name}", Color.White), ("Alignment lost: line it up again in the window (/dr)", WarnColor));
+			Lines(($"Damage Report: {name}", Color.White), ("Alignment lost: line it up again in the window (/dr)", WarnColor));
 			return;
 		}
 		if (survey.Failed != null)
 		{
-			s_screen.SetLines(($"Damage Report: {name}", Color.White), (survey.Failed, MutedColor));
+			Lines(($"Damage Report: {name}", Color.White), (survey.Failed, MutedColor));
 			return;
 		}
 		int missing = survey.Count(RowKind.Missing);
@@ -209,7 +233,12 @@ internal static class Hud
 		{
 			lines.Add((survey.Plan.Warning, WarnColor));
 		}
-		s_screen.SetLines(lines.ToArray());
+		Lines(lines.ToArray());
+	}
+
+	private static void Lines(params (string Text, Color Color)[] lines)
+	{
+		s_screen?.SetLines(lines);
 	}
 
 	private static Color MutedColor => new Color(150, 160, 170);

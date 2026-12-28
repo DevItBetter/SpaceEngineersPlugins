@@ -85,6 +85,23 @@ public class DamageReportSession : MySessionComponentBase
 		}
 	}
 
+	public override void Draw()
+	{
+		if (!_started)
+		{
+			return;
+		}
+		try
+		{
+			Highlight.Draw();
+		}
+		catch (Exception ex)
+		{
+			MyLog.Default.WriteLineAndConsole($"[DamageReport] Highlight: {ex}");
+			Highlight.Clear();
+		}
+	}
+
 	private void OnMessageEntered(string messageText, ref bool sendToOthers)
 	{
 		string[] words = (messageText ?? "").Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
@@ -108,6 +125,10 @@ public class DamageReportSession : MySessionComponentBase
 			{
 				Hud.Toggle();
 			}
+			return;
+		case "highlight":
+		case "hl":
+			Highlight.Toggle();
 			return;
 		case "name":
 			int start = messageText.IndexOf(words[1], StringComparison.OrdinalIgnoreCase) + words[1].Length;

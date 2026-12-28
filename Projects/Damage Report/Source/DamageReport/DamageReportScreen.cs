@@ -171,6 +171,20 @@ public partial class DamageReportScreen : MyGuiScreenBase
 		};
 		Add(paint, _mainControls);
 		AddLabel(-0.375f, 0.375f, "Count paint changes", _mainControls, MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER);
+		MyGuiControlCheckbox highlight = new MyGuiControlCheckbox(new Vector2(-0.17f, 0.375f), null, "Outlines the missing (red), damaged (yellow) and changed (blue) blocks in the world, through walls. Rechecked every ten seconds; a block drops out as soon as it's built or welded. Or /dr highlight in chat.", Settings.Highlight);
+		highlight.IsCheckedChanged = box =>
+		{
+			if (box.IsChecked != Settings.Highlight)
+			{
+				Highlight.Toggle();
+			}
+			if (_survey != null && _survey.Done)
+			{
+				Highlight.Set(_survey);
+			}
+		};
+		Add(highlight, _mainControls);
+		AddLabel(-0.145f, 0.375f, "Highlight blocks", _mainControls, MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER);
 		MyGuiControlButton hud = null;
 		hud = AddButton(0.315f, 0.315f, HudText, () =>
 		{
@@ -178,7 +192,7 @@ public partial class DamageReportScreen : MyGuiScreenBase
 			hud.Text = HudText;
 		}, _mainControls);
 		hud.SetToolTip($"Shows a short report on your HUD: the grid you're piloting, or the one picked here. Hotkey {Hud.KeyName}, or /dr hud in chat.");
-		AddButton(0.1f, 0.375f, "Move HUD", () =>
+		AddButton(0.09f, 0.375f, "Move HUD", () =>
 		{
 			Hud.RequestMove();
 			CloseScreen();
@@ -344,6 +358,7 @@ public partial class DamageReportScreen : MyGuiScreenBase
 				return;
 			}
 		}
+		Highlight.Set(survey);
 		if (survey.Failed != null && !survey.Lost)
 		{
 			ShowNoReport(survey.Failed);
