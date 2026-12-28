@@ -8,10 +8,10 @@ using VRage.Utils;
 namespace DamageReport;
 
 /// <summary>
-/// Wires up the /dr chat command, the plugin switcher, the Surveyor's chat lines and the split/merge watch.
+/// Wires up the /dr chat command, the HUD, the plugin switcher, the Surveyor's chat lines and the split/merge watch.
 /// Client only. It reads what the game already has on this PC and sends nothing to the server.
 /// </summary>
-[MySessionComponentDescriptor(MyUpdateOrder.NoUpdate)]
+[MySessionComponentDescriptor(MyUpdateOrder.AfterSimulation)]
 public class DamageReportSession : MySessionComponentBase
 {
 	/// <summary>The character's name (identity and colour); the player can rename what chat shows.</summary>
@@ -54,6 +54,7 @@ public class DamageReportSession : MySessionComponentBase
 			Personality.Unregister();
 			Personality.Changed -= Chatter.Save;
 			Watch.Stop();
+			Hud.Unload();
 			if (_started)
 			{
 				Settings.Save();
@@ -65,6 +66,23 @@ public class DamageReportSession : MySessionComponentBase
 		}
 		PlanStore.Unload();
 		_started = false;
+	}
+
+	public override void UpdateAfterSimulation()
+	{
+		if (!_started)
+		{
+			return;
+		}
+		try
+		{
+			Hud.Update();
+		}
+		catch (Exception ex)
+		{
+			MyLog.Default.WriteLineAndConsole($"[DamageReport] HUD: {ex}");
+			Settings.Hud = false;
+		}
 	}
 
 	private void OnMessageEntered(string messageText, ref bool sendToOthers)
@@ -80,6 +98,16 @@ public class DamageReportSession : MySessionComponentBase
 		{
 		case "chat":
 			SetChatLevel(words.Length > 2 ? words[2] : null);
+			return;
+		case "hud":
+			if (words.Length > 2 && words[2].Equals("move", StringComparison.OrdinalIgnoreCase))
+			{
+				Hud.RequestMove();
+			}
+			else
+			{
+				Hud.Toggle();
+			}
 			return;
 		case "name":
 			int start = messageText.IndexOf(words[1], StringComparison.OrdinalIgnoreCase) + words[1].Length;

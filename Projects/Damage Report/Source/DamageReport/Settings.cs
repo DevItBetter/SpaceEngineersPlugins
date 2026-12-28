@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using TimShared;
 using VRage.Utils;
@@ -17,6 +18,15 @@ internal static class Settings
 	public static Personality.Chattiness Chattiness = Personality.Chattiness.Normal;
 
 	public static string DisplayName = "";
+
+	/// <summary>The HUD overlay on or off, its hotkey and its top-left corner in screen coordinates (0 to 1).</summary>
+	public static bool Hud;
+
+	public static string HudKey = "Ctrl+Alt+D";
+
+	public static float HudX = 0.02f;
+
+	public static float HudY = 0.25f;
 
 	public static void Load()
 	{
@@ -48,11 +58,23 @@ internal static class Settings
 			{
 				DisplayName = displayName;
 			}
+			Hud = values.TryGetValue("Hud", out string hud) ? hud == "1" : Hud;
+			if (values.TryGetValue("HudKey", out string hudKey) && hudKey.Length > 0)
+			{
+				HudKey = hudKey;
+			}
+			HudX = Coordinate(values, "HudX", HudX);
+			HudY = Coordinate(values, "HudY", HudY);
 		}
 		catch (Exception ex)
 		{
 			MyLog.Default.WriteLineAndConsole($"[DamageReport] Could not read settings: {ex.Message}");
 		}
+	}
+
+	private static float Coordinate(Dictionary<string, string> values, string key, float fallback)
+	{
+		return values.TryGetValue(key, out string text) && float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float value) ? Math.Max(0f, Math.Min(0.95f, value)) : fallback;
 	}
 
 	public static void Save()
@@ -63,6 +85,10 @@ internal static class Settings
 			writer.WriteLine("CountPaint=" + (CountPaint ? "1" : "0"));
 			writer.WriteLine("Personality=" + Chattiness);
 			writer.WriteLine("DisplayName=" + DisplayName);
+			writer.WriteLine("Hud=" + (Hud ? "1" : "0"));
+			writer.WriteLine("HudKey=" + HudKey);
+			writer.WriteLine("HudX=" + HudX.ToString("0.###", CultureInfo.InvariantCulture));
+			writer.WriteLine("HudY=" + HudY.ToString("0.###", CultureInfo.InvariantCulture));
 		}
 		catch (Exception ex)
 		{

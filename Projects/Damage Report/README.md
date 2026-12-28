@@ -25,6 +25,7 @@ Line Up refuses a projection that doesn't sit exactly on the grid and says why: 
 - **List**: Missing, Damaged, Changed, OK or Not in plan, with counts. OK and Not in plan show one line per block type. Positions are the grid's own block coordinates. Find narrows the list.
 - **Parts**: *Repair* is what rebuilding the missing blocks and finishing the damaged ones takes (what the game says each block is short of). *+Changed* is what rebuilding the changed blocks as planned would take. Paint needs no parts.
 - **Count paint changes**: off by default; when on, a block with another colour or skin is listed as Changed.
+- **HUD: on/off** shows a short report on screen: grid name, missing/damaged/changed counts (or all clear), the four parts most needed and any warning. It follows the grid you're piloting if it has a plan, otherwise the grid picked last in the window, and refreshes every 10 seconds. **Move HUD** closes the window so you can place it with the mouse (left click keeps it, Esc or right click cancels). Hotkey `Ctrl+Alt+D` (`HudKey=` in the settings file); hiding the game HUD hides it too.
 - **Forget Plan** deletes the grid's plan after asking. **Help** explains everything in game.
 
 ## When it asks you to line up again
@@ -52,7 +53,7 @@ The Chat dropdown at the top right sets how much the Surveyor comments: Off, Qui
 | What | Name |
 |---|---|
 | Assembly / namespace | `DamageReport` |
-| Chat commands | `/dr`, `/dr chat <level>`, `/dr name <name>` |
+| Chat commands | `/dr`, `/dr hud`, `/dr hud move`, `/dr chat <level>`, `/dr name <name>` |
 | Settings file (local storage) | `DamageReport_Settings.txt` |
 | Plans (local storage, not per world) | `DamageReport_Plan_<grid id>.xml`, index `DamageReport_Plans.xml` |
 | Toolbar actions, GPS markers, Custom Data | none |

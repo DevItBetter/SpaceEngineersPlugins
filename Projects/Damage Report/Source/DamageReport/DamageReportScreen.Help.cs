@@ -32,6 +32,8 @@ public partial class DamageReportScreen
 		"Positions are the grid's own block coordinates. Click a header to sort; Find keeps the rows with what you type.\n\n" +
 		"THE PARTS TOTAL\n" +
 		"Repair: the parts to rebuild every missing block and finish every damaged one (what the game says each block is short of). Damage that hasn't destroyed a part needs only welding, so it adds nothing. +Changed: what rebuilding the changed blocks as planned would take. Paint needs no parts. Part names come from the game, so modded parts show by their own names.\n\n" +
+		"THE HUD\n" +
+		"HUD: on shows a short report at the side of the screen: the grid's name and its missing, damaged and changed counts (or all clear), the four parts it needs most for repairs, and any warning. It follows the grid you're piloting when that grid has a plan, otherwise the grid picked last in this window, and checks again every ten seconds. Move HUD closes this window; move the mouse to place the HUD and left click to keep it there (Esc or right click leaves it where it was). The hotkey Ctrl+Alt+D turns it on and off; change it with HudKey= in the settings file. Hiding the game's HUD hides it too.\n\n" +
 		"WHEN IT ASKS YOU TO LINE UP AGAIN\n" +
 		"If the plan no longer fits the grid (too many blocks where the plan expects others), it says the alignment is lost instead of calling the whole ship missing. That happens when the grid's block positions change, for example when it merged into another grid. When the grid split or merged since the line-up, a yellow line says so; the report still shows if it fits.\n" +
 		"If a grid comes back with a new id, a plan saved for a grid of the same name and size is tried, and moved to it if it fits.\n\n" +
@@ -40,7 +42,7 @@ public partial class DamageReportScreen
 		"WHAT THE SERVER SEES\n" +
 		"Nothing: it sends no request and uses only what the game has already sent to your PC.\n\n" +
 		"COMMANDS\n" +
-		"/dr opens this window. /dr chat off, quiet, normal or chatty sets how much the Surveyor comments. /dr name and a name changes what its chat lines show under; on its own it puts it back. /tim opens whichever of our plugin windows you used last, and the list at the top left of this window switches to another of our plugins. The terminal (K or I) has a Toolbox tab that lists our loaded plugins.\n\n" +
+		"/dr opens this window. /dr chat off, quiet, normal or chatty sets how much the Surveyor comments. /dr hud turns the HUD on or off and /dr hud move places it. /dr name and a name changes what its chat lines show under; on its own it puts it back. /tim opens whichever of our plugin windows you used last, and the list at the top left of this window switches to another of our plugins. The terminal (K or I) has a Toolbox tab that lists our loaded plugins.\n\n" +
 		"FILES\n" +
 		"Settings are in DamageReport_Settings.txt, the plans in DamageReport_Plan_<grid id>.xml with a list in DamageReport_Plans.xml, all in %AppData%\\SpaceEngineers\\Storage\\DamageReport. Plans aren't tied to a world, so they follow a ship between servers and sectors.";
 }

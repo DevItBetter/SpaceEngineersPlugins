@@ -66,7 +66,20 @@ public partial class DamageReportScreen : MyGuiScreenBase
 		EnabledBackgroundFade = true;
 		m_closeOnEsc = true;
 		CanHideOthers = true;
+		IsOpen = true;
 		RecreateControls(constructor: true);
+	}
+
+	/// <summary>True while the window is open (the HUD waits for it to close before placing).</summary>
+	internal static bool IsOpen { get; private set; }
+
+	/// <summary>The grid picked last in the window, for the HUD when you aren't piloting one with a plan.</summary>
+	internal static long LastGridId => s_gridId;
+
+	protected override void OnClosed()
+	{
+		IsOpen = false;
+		base.OnClosed();
 	}
 
 	public override string GetFriendlyName()
@@ -158,12 +171,26 @@ public partial class DamageReportScreen : MyGuiScreenBase
 		};
 		Add(paint, _mainControls);
 		AddLabel(-0.375f, 0.375f, "Count paint changes", _mainControls, MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER);
+		MyGuiControlButton hud = null;
+		hud = AddButton(0.315f, 0.315f, HudText, () =>
+		{
+			Hud.Toggle();
+			hud.Text = HudText;
+		}, _mainControls);
+		hud.SetToolTip($"Shows a short report on your HUD: the grid you're piloting, or the one picked here. Hotkey {Hud.KeyName}, or /dr hud in chat.");
+		AddButton(0.1f, 0.375f, "Move HUD", () =>
+		{
+			Hud.RequestMove();
+			CloseScreen();
+		}, _mainControls).SetToolTip("Closes this window; then move the mouse to place the HUD and left click. Esc or right click keeps it where it was. Or /dr hud move in chat.");
 		AddButton(0.315f, 0.375f, "Help", () => ShowPage(_helpControls), _mainControls);
 
 		CreateHelp();
 		ShowPage(_mainControls);
 		FillGrids();
 	}
+
+	private static string HudText => Settings.Hud ? "HUD: on" : "HUD: off";
 
 	public override bool Update(bool hasFocus)
 	{
