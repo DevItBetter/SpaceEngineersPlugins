@@ -47,6 +47,7 @@ public class FireControlSession : MySessionComponentBase
 			}
 			Settings.Load();
 			Turrets.LoadWorld();
+			Trigger.LoadWorld();
 			StickInput.Start();
 			MyAPIGateway.Utilities.MessageEntered += OnMessageEntered;
 			PluginSwitcher.Register(Plugin.Name, OpenMenu, ToolboxStatus);
@@ -63,8 +64,10 @@ public class FireControlSession : MySessionComponentBase
 		try
 		{
 			Armory.Clear();
+			Trigger.UnloadWorld();
 			Turrets.UnloadWorld();
 			StickInput.Stop();
+			global::FireControl.StickLook.Stop();
 			MyAPIGateway.Utilities.MessageEntered -= OnMessageEntered;
 			PluginSwitcher.Unregister();
 			Hud.Close();
@@ -99,6 +102,7 @@ public class FireControlSession : MySessionComponentBase
 	{
 		_tick++;
 		StickInput.Update();
+		StickLook.Update();
 		Turrets.Update();
 		if (Capturing && StickInput.AnyNewPress(out StickButton pressed))
 		{

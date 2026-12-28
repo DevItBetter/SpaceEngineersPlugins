@@ -30,11 +30,7 @@ internal static class Armory
 {
 	private const string ShootOn = "Shoot_On";
 
-	private const string ShootOff = "Shoot_Off";
-
 	private static readonly List<WeaponGroup> s_groups = new List<WeaponGroup>();
-
-	private static readonly List<IMyTerminalBlock> s_firing = new List<IMyTerminalBlock>();
 
 	private static readonly List<Sandbox.ModAPI.Ingame.IMyBlockGroup> s_groupScratch = new List<Sandbox.ModAPI.Ingame.IMyBlockGroup>();
 
@@ -52,7 +48,7 @@ internal static class Armory
 
 	public static bool Single { get; private set; }
 
-	public static bool Firing => s_firing.Count > 0;
+	public static bool Firing => Trigger.Firing;
 
 	public static IReadOnlyList<WeaponGroup> Groups => s_groups;
 
@@ -97,6 +93,7 @@ internal static class Armory
 			{
 				if (block is IMyTerminalBlock gun && IsWeapon(gun) && gun.HasLocalPlayerAccess())
 				{
+					Trigger.Seen(gun);
 					group = group ?? new WeaponGroup { Name = blockGroup.Name };
 					group.Guns.Add(gun);
 				}
@@ -191,68 +188,36 @@ internal static class Armory
 
 	/// <summary>
 	/// Holds fire on what's selected (the group, or the single gun) while <paramref name="hold"/> is true. A change of
-	/// selection while firing moves the fire to the new selection.
+	/// selection while firing moves the fire to the new selection. See <see cref="Trigger"/>.
 	/// </summary>
 	public static void SetFire(bool hold)
 	{
-		if (!hold)
-		{
-			StopFire();
-			return;
-		}
 		WeaponGroup group = Group;
-		if (group == null)
+		if (!hold || group == null)
 		{
-			StopFire();
+			Trigger.Release();
 			return;
 		}
-		IMyTerminalBlock gun = Gun;
-		bool same = Single ? s_firing.Count == 1 && s_firing[0] == gun : s_firing.Count == group.Guns.Count && s_firing.TrueForAll(group.Guns.Contains);
-		if (same)
-		{
-			return;
-		}
-		StopFire();
 		if (Single)
 		{
-			Shoot(gun, true);
+			IMyTerminalBlock gun = Gun;
+			if (gun != null)
+			{
+				s_one[0] = gun;
+				Trigger.Hold(s_one);
+			}
 		}
 		else
 		{
-			foreach (IMyTerminalBlock block in group.Guns)
-			{
-				Shoot(block, true);
-			}
+			Trigger.Hold(group.Guns);
 		}
 	}
+
+	private static readonly IMyTerminalBlock[] s_one = new IMyTerminalBlock[1];
 
 	public static void StopFire()
 	{
-		foreach (IMyTerminalBlock block in s_firing)
-		{
-			Shoot(block, false, remember: false);
-		}
-		s_firing.Clear();
-	}
-
-	private static void Shoot(IMyTerminalBlock block, bool on, bool remember = true)
-	{
-		if (block == null || block.Closed)
-		{
-			return;
-		}
-		try
-		{
-			block.GetActionWithName(on ? ShootOn : ShootOff)?.Apply(block);
-		}
-		catch (Exception ex)
-		{
-			VRage.Utils.MyLog.Default.WriteLineAndConsole($"[FireControl] {(on ? ShootOn : ShootOff)} failed on {block.CustomName}: {ex.Message}");
-		}
-		if (on && remember)
-		{
-			s_firing.Add(block);
-		}
+		Trigger.Release();
 	}
 
 	/// <summary>The HUD line: what's selected and whether it's firing.</summary>

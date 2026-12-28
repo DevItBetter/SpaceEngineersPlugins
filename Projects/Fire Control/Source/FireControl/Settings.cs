@@ -33,6 +33,13 @@ internal static class Settings
 
 	public static bool Hud = true;
 
+	/// <summary>On foot, the flight stick looks around like the mouse.</summary>
+	public static bool StickLook;
+
+	public static float LookSpeed = 12f;
+
+	public static bool LookInvert;
+
 	/// <summary>Top-left corner of the HUD line in GUI coordinates (0-1 is the 4:3 middle of the screen; wide screens reach past it). Default: bottom left, above the game's status panel.</summary>
 	public static float HudX = 0.02f;
 
@@ -113,6 +120,18 @@ internal static class Settings
 			{
 				Hud = on;
 			}
+			if (values.TryGetValue("StickLook", out string sl) && bool.TryParse(sl, out bool look))
+			{
+				StickLook = look;
+			}
+			if (values.TryGetValue("LookInvert", out string li) && bool.TryParse(li, out bool inv))
+			{
+				LookInvert = inv;
+			}
+			if (values.TryGetValue("LookSpeed", out string ls) && float.TryParse(ls, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float speed) && speed >= 1f && speed <= 60f)
+			{
+				LookSpeed = speed;
+			}
 			if (values.TryGetValue("HudX", out string hx) && float.TryParse(hx, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float x) && x >= -0.5f && x <= 1.5f)
 			{
 				HudX = x;
@@ -139,6 +158,9 @@ internal static class Settings
 					writer.WriteLine(action + "=" + s_binds[(int)action]);
 				}
 				writer.WriteLine("Hud=" + Hud);
+				writer.WriteLine("StickLook=" + StickLook);
+				writer.WriteLine("LookSpeed=" + LookSpeed.ToString(System.Globalization.CultureInfo.InvariantCulture));
+				writer.WriteLine("LookInvert=" + LookInvert);
 				writer.WriteLine("HudX=" + HudX.ToString(System.Globalization.CultureInfo.InvariantCulture));
 				writer.WriteLine("HudY=" + HudY.ToString(System.Globalization.CultureInfo.InvariantCulture));
 			}

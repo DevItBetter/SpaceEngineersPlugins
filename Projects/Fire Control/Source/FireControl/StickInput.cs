@@ -118,6 +118,11 @@ internal static class StickInput
 		public int Hats;
 
 		public bool Failed;
+
+		/// <summary>Main stick axes, -1 to 1 (Y: -1 pushed forward).</summary>
+		public float X;
+
+		public float Y;
 #if !LINUX
 		public Joystick Stick;
 #endif
@@ -231,6 +236,7 @@ internal static class StickInput
 				foreach (DeviceInstance instance in s_directInput.GetDevices(DeviceClass.GameControl, DeviceEnumerationFlags.AttachedOnly))
 				{
 					Joystick stick = new Joystick(s_directInput, instance.InstanceGuid);
+					SetAxisRange(stick);
 					stick.Acquire();
 					s_devices.Add(new Device
 					{
@@ -272,6 +278,52 @@ internal static class StickInput
 			MyLog.Default.WriteLineAndConsole("[FireControl] Second joystick name: " + ex.Message);
 			return null;
 		}
+	}
+
+	private const int AxisRange = 1000;
+
+#if !LINUX
+	/// <summary>Every axis reads -1000 to 1000, whatever the device reports by default.</summary>
+	private static void SetAxisRange(Joystick stick)
+	{
+		foreach (DeviceObjectInstance axis in stick.GetObjects(DeviceObjectTypeFlags.Axis))
+		{
+			try
+			{
+				stick.GetObjectPropertiesById(axis.ObjectId).Range = new InputRange(-AxisRange, AxisRange);
+			}
+			catch (Exception ex)
+			{
+				MyLog.Default.WriteLineAndConsole("[FireControl] Axis range: " + ex.Message);
+			}
+		}
+	}
+#endif
+
+	/// <summary>
+	/// The main X/Y axes of the flight stick: the first device with "stick" in its name that isn't a throttle, else the
+	/// first that isn't a throttle. False when there is none.
+	/// </summary>
+	public static bool LookAxes(out float x, out float y)
+	{
+		Device pick = null;
+		foreach (Device d in s_devices)
+		{
+			string name = d.Name.ToLowerInvariant();
+			if (d.Failed || name.Contains("throttle"))
+			{
+				continue;
+			}
+			if (name.Contains("stick"))
+			{
+				pick = d;
+				break;
+			}
+			pick = pick ?? d;
+		}
+		x = pick?.X ?? 0f;
+		y = pick?.Y ?? 0f;
+		return pick != null;
 	}
 
 	public static void Update()
@@ -323,6 +375,8 @@ internal static class StickInput
 			{
 				d.Now[i] = buttons[i];
 			}
+			d.X = state.X / (float)AxisRange;
+			d.Y = state.Y / (float)AxisRange;
 			int[] povs = state.PointOfViewControllers;
 			for (int h = 0; h < d.Hats && h < povs.Length; h++)
 			{
@@ -341,6 +395,8 @@ internal static class StickInput
 		d.Now[MaxButtons + 1] = input.IsJoystickButtonPressed(MyJoystickButtonsEnum.JDRight, slot);
 		d.Now[MaxButtons + 2] = input.IsJoystickButtonPressed(MyJoystickButtonsEnum.JDDown, slot);
 		d.Now[MaxButtons + 3] = input.IsJoystickButtonPressed(MyJoystickButtonsEnum.JDLeft, slot);
+		d.X = input.GetJoystickAxisStateForGameplay(MyJoystickAxesEnum.Xpos, slot) - input.GetJoystickAxisStateForGameplay(MyJoystickAxesEnum.Xneg, slot);
+		d.Y = input.GetJoystickAxisStateForGameplay(MyJoystickAxesEnum.Ypos, slot) - input.GetJoystickAxisStateForGameplay(MyJoystickAxesEnum.Yneg, slot);
 	}
 
 	/// <summary>A hat reads -1 (or 65535) when centred, else hundredths of a degree clockwise from up. Diagonals count as both directions.</summary>
