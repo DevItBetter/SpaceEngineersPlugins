@@ -22,7 +22,7 @@ public partial class DamageReportScreen
 		"Damage Report compares a ship or station to its blueprint and tells you which blocks are missing, which are damaged and which are changed, and how many parts it takes to put everything right. It reads your grid and changes nothing.\n\n" +
 		"LINING UP (ONCE)\n" +
 		"Load the grid's blueprint in a projector on the grid and line it up as you would for welding, so the projection sits on the real blocks. Open this window, pick the grid at the top and the projector at the bottom, and press Line Up. The plugin saves every block of the projection, in the grid's own block positions, as the grid's plan. From then on it works without the projector, even if the projector is turned off, reloaded with something else or destroyed.\n" +
-		"Line Up refuses a projection that doesn't sit on the grid (too many blocks in the wrong place) and says so. Pressing it again on a grid that has a plan replaces the plan, after asking.\n" +
+		"Line Up refuses a projection that doesn't sit exactly on the grid and says so: more than a few blocks where it expects others, or less than three quarters of the grid's blocks matched (blocks you added since the blueprint count against it). Pressing it again on a grid that has a plan replaces the plan, after asking.\n" +
 		"Only the main grid of the blueprint is saved for now. Subgrids (on rotors, pistons and hinges) are left out, and the plan says how many.\n\n" +
 		"THE LISTS\n" +
 		"Missing: in the plan, but nothing is there.\n" +

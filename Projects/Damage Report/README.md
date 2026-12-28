@@ -17,7 +17,7 @@ Status: first version, not yet tested in game. Single grids only; subgrids (roto
 3. The plugin saves the projection, in the grid's own block positions, as the grid's plan. From then on it works without the projector, even if the projector is turned off, reused or destroyed.
 4. Open the window any time to see the lists and the parts total. **Refresh** checks again.
 
-Line Up refuses a projection that doesn't sit on the grid and says why. Pressing it again on a grid with a plan replaces the plan, after asking. Only the blueprint's main grid is saved for now; the plan says how many subgrids were left out.
+Line Up refuses a projection that doesn't sit exactly on the grid and says why: more than a few blocks where it expects others, or less than three quarters of the grid's blocks matched. Pressing it again on a grid with a plan replaces the plan, after asking. Only the blueprint's main grid is saved for now; the plan says how many subgrids were left out.
 
 ## The window
 

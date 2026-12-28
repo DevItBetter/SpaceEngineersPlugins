@@ -99,9 +99,9 @@ internal static class Lineup
 			message = "The projection has no blocks.";
 			return null;
 		}
-		if (Survey.LooksLost(matched, conflicts, grid.BlocksCount))
+		if (LooksOff(matched, conflicts, grid.BlocksCount))
 		{
-			message = $"The projection isn't lined up with the grid: only {matched} of {matched + conflicts} overlapping blocks match. Line it up in the projector (offset and rotation) until it sits on the real blocks, then try again.";
+			message = $"The projection isn't lined up with the grid: {matched} of the grid's {grid.BlocksCount} blocks match it and {conflicts} sit where it expects other blocks. Line it up in the projector (offset and rotation) until it sits on the real blocks, then try again.";
 			return null;
 		}
 		string subgrids = plan.SubgridsIgnored > 0 ? $" {plan.SubgridsIgnored} subgrid(s) in the blueprint are left out for now." : "";
@@ -109,6 +109,27 @@ internal static class Lineup
 		message = $"Lined up: {plan.Blocks.Count} blocks saved, {matched} already in place.{subgrids}{few}";
 		return plan;
 	}
+
+	/// <summary>
+	/// Stricter than the survey's check, because a line-up should sit exactly: few blocks where the projection expects
+	/// others, and most of the grid's blocks matched. An off-by-one projection over armor would otherwise pass (armor
+	/// lands on armor) while everything else lands in gaps.
+	/// </summary>
+	internal static bool LooksOff(int matched, int conflicts, int realBlocks)
+	{
+		if (conflicts > Math.Max(2, 0.05 * (matched + conflicts)))
+		{
+			return true;
+		}
+		if (realBlocks >= 10 && matched < MinCoverage * realBlocks)
+		{
+			return true;
+		}
+		return Survey.LooksLost(matched, conflicts, realBlocks);
+	}
+
+	/// <summary>Share of the grid's blocks the projection must match at line-up (extra blocks the player added count against it).</summary>
+	public const double MinCoverage = 0.75;
 
 	/// <summary>A direction of the projected grid, as a direction of the real grid.</summary>
 	private static Base6Directions.Direction Map(Base6Directions.Direction direction, MatrixD from, MatrixD toGrid)
