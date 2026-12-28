@@ -28,7 +28,8 @@ internal enum TurretMode
 /// same WeaponCore terminal settings the player would change by hand (Control Mode, and the Grids / Projectiles /
 /// Biologicals / Meteors target switches). The settings each turret had before are kept per world and put back when
 /// the group goes back to turret mode. Changes are sent a few per tick so a big group doesn't flood the server.
-/// Only WeaponCore tracking weapons take part; fixed guns and turrets without WeaponCore are left alone.
+/// Turrets WeaponCore runs use its settings; other turrets use their own target switches (fixed mode also turns
+/// them straight out from the mount, azimuth and elevation 0) and have no crosshair mode. Fixed guns are left alone.
 /// </summary>
 internal static class Turrets
 {
@@ -41,6 +42,9 @@ internal static class Turrets
 	private const int ChangesPerTick = 4;
 
 	private static readonly string[] TargetSwitches = { "Grids", "Projectiles", "Biologicals", "Meteors" };
+
+	/// <summary>The target switches of a turret WeaponCore doesn't run, and its idle rotation.</summary>
+	private static readonly string[] VanillaSwitches = { "TargetMeteors", "TargetMissiles", "TargetSmallShips", "TargetLargeShips", "TargetCharacters", "TargetStations", "EnableIdleRotation" };
 
 	private sealed class Saved
 	{
@@ -60,6 +64,9 @@ internal static class Turrets
 		public bool IsSwitch;
 
 		public bool On;
+
+		/// <summary>Turn a non-WeaponCore turret to azimuth 0, elevation 0 (straight out from its mount).</summary>
+		public bool Home;
 	}
 
 	private static readonly Dictionary<long, Saved> s_saved = new Dictionary<long, Saved>();
@@ -70,10 +77,17 @@ internal static class Turrets
 
 	private static string s_file;
 
-	/// <summary>A WeaponCore weapon that tracks targets (a turret, or a launcher with guided ammo). The visibility checks used here only read the block.</summary>
+	/// <summary>
+	/// A turret: any turret block, run by WeaponCore or not, or another WeaponCore weapon that tracks targets (a
+	/// launcher with guided ammo, a sorter turret). The visibility checks used here only read the block.
+	/// </summary>
 	public static bool IsTracking(IMyTerminalBlock block)
 	{
-		if (block.GetProperty(ControlModes) == null)
+		if (block is IMyLargeTurretBase)
+		{
+			return true;
+		}
+		if (!Armory.IsWeaponCore(block) || block.GetProperty(ControlModes) == null)
 		{
 			return false;
 		}
@@ -142,38 +156,57 @@ internal static class Turrets
 
 	public static void Set(IMyShipController seat, WeaponGroup group, TurretMode mode)
 	{
+		int noCrosshair = 0;
 		foreach (IMyTerminalBlock gun in group.Guns)
 		{
 			if (!IsTracking(gun))
 			{
 				continue;
 			}
+			bool weaponCore = Armory.IsWeaponCore(gun) && gun.GetProperty(ControlModes) != null;
+			// A turret WeaponCore doesn't run has no crosshair mode (aiming it at the crosshair would be the plugin
+			// aiming); it stays on its own AI.
+			TurretMode own = !weaponCore && mode == TurretMode.Crosshair ? TurretMode.Turret : mode;
+			if (own != mode)
+			{
+				noCrosshair++;
+			}
 			if (!s_saved.TryGetValue(gun.EntityId, out Saved saved))
 			{
-				if (mode == TurretMode.Turret)
+				if (own == TurretMode.Turret)
 				{
 					continue;
 				}
-				saved = new Saved { Control = gun.GetValue<long>(ControlModes) };
-				foreach (string id in TargetSwitches)
+				saved = new Saved { Control = weaponCore ? gun.GetValue<long>(ControlModes) : -1 };
+				foreach (string id in weaponCore ? TargetSwitches : VanillaSwitches)
 				{
-					if (Shown(gun, id))
+					if (weaponCore ? Shown(gun, id) : gun.GetProperty(id) != null)
 					{
 						saved.Switches[id] = gun.GetValueBool(id);
 					}
 				}
 				s_saved[gun.EntityId] = saved;
 			}
-			long control = mode == TurretMode.Turret ? saved.Control : mode == TurretMode.Crosshair ? ControlManual : ControlAuto;
-			Queue(gun, control);
+			if (saved.Control >= 0)
+			{
+				Queue(gun, own == TurretMode.Turret ? saved.Control : own == TurretMode.Crosshair ? ControlManual : ControlAuto);
+			}
 			foreach (KeyValuePair<string, bool> sw in saved.Switches)
 			{
-				Queue(gun, sw.Key, mode == TurretMode.Fixed ? false : sw.Value);
+				Queue(gun, sw.Key, own == TurretMode.Fixed ? false : sw.Value);
 			}
-			if (mode == TurretMode.Turret)
+			if (own == TurretMode.Fixed && saved.Control < 0)
+			{
+				s_queue.Enqueue(new Change { Block = gun, Home = true });
+			}
+			if (own == TurretMode.Turret)
 			{
 				s_saved.Remove(gun.EntityId);
 			}
+		}
+		if (noCrosshair > 0)
+		{
+			MyAPIGateway.Utilities.ShowNotification($"Fire Control: {noCrosshair} turret(s) without WeaponCore have no crosshair mode and stay on turret AI", 3000);
 		}
 		if (mode == TurretMode.Turret)
 		{
@@ -216,7 +249,16 @@ internal static class Turrets
 			}
 			try
 			{
-				if (c.IsSwitch)
+				if (c.Home)
+				{
+					if (c.Block is IMyLargeTurretBase turret)
+					{
+						turret.SetManualAzimuthAndElevation(0f, 0f);
+						turret.SyncAzimuth();
+						turret.SyncElevation();
+					}
+				}
+				else if (c.IsSwitch)
 				{
 					c.Block.SetValueBool(c.Property, c.On);
 				}
@@ -227,7 +269,7 @@ internal static class Turrets
 			}
 			catch (Exception ex)
 			{
-				MyLog.Default.WriteLineAndConsole($"[FireControl] Setting {c.Property} on {c.Block.CustomName}: {ex.Message}");
+				MyLog.Default.WriteLineAndConsole($"[FireControl] Setting {c.Property ?? "home"} on {c.Block.CustomName}: {ex.Message}");
 			}
 		}
 	}
@@ -283,7 +325,7 @@ internal static class Turrets
 					for (int i = 1; i < parts.Length; i++)
 					{
 						string[] kv = parts[i].Split(':');
-						if (kv.Length == 2 && TargetSwitches.Contains(kv[0]))
+						if (kv.Length == 2 && (TargetSwitches.Contains(kv[0]) || VanillaSwitches.Contains(kv[0])))
 						{
 							saved.Switches[kv[0]] = kv[1] == "1";
 						}

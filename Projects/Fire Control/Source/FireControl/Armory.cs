@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Sandbox.ModAPI;
+using Sandbox.ModAPI.Interfaces;
 using VRage.Game.Entity;
 
 namespace FireControl;
@@ -127,10 +129,12 @@ internal static class Armory
 		{
 			return false;
 		}
-		if (block is IMyUserControllableGun)
-		{
-			return true;
-		}
+		return block is IMyUserControllableGun || IsWeaponCore(block);
+	}
+
+	/// <summary>WeaponCore runs this block (it puts its CoreComponent on it). On TDU that includes vanilla guns and turrets.</summary>
+	public static bool IsWeaponCore(IMyTerminalBlock block)
+	{
 		if (block is MyEntity entity && entity.Components != null)
 		{
 			foreach (Type type in entity.Components.GetComponentTypes())
@@ -268,6 +272,42 @@ internal static class Armory
 		IMyTerminalBlock gun = Gun;
 		string off = gun != null && !gun.IsWorking ? " (not working)" : "";
 		return $"Fire Control: {group.Name} {s_gunIndex + 1}/{group.Guns.Count} {gun?.CustomName}{off}{turrets} - {fire}";
+	}
+
+	/// <summary>
+	/// /fc check: what the selected group holds and how each gun is set up, so firing and turret-mode problems can be
+	/// explained. A summary goes to chat, one line per gun to the game log. Only reads the blocks.
+	/// </summary>
+	public static void Check()
+	{
+		WeaponGroup group = Group;
+		if (group == null)
+		{
+			MyAPIGateway.Utilities.ShowMessage(Plugin.Name, s_seat == null ? "Sit in a cockpit, control seat or remote control first." : "No weapon groups on this ship.");
+			return;
+		}
+		string[] modeNames = { "AI Shoot", "Mouse Control", "Key Toggle", "Key Fire" };
+		Dictionary<string, int> counts = new Dictionary<string, int>();
+		int turrets = 0, wcTurrets = 0, vanilla = 0;
+		foreach (IMyTerminalBlock gun in group.Guns)
+		{
+			bool wc = IsWeaponCore(gun);
+			bool turret = Turrets.IsTracking(gun);
+			string mode = "no Shoot Mode";
+			if (gun.GetProperty("Shoot Mode") != null)
+			{
+				long m = gun.GetValue<long>("Shoot Mode");
+				mode = m >= 0 && m < modeNames.Length ? modeNames[m] : "mode " + m;
+			}
+			counts[mode] = counts.TryGetValue(mode, out int n) ? n + 1 : 1;
+			turrets += turret ? 1 : 0;
+			wcTurrets += turret && wc ? 1 : 0;
+			vanilla += wc ? 0 : 1;
+			long control = gun.GetProperty("ControlModes") != null ? gun.GetValue<long>("ControlModes") : -1;
+			VRage.Utils.MyLog.Default.WriteLineAndConsole($"[FireControl] check {group.Name}: '{gun.CustomName}' type={gun.BlockDefinition.TypeIdString}/{gun.BlockDefinition.SubtypeId} wc={wc} turret={turret} shootMode={mode} control={control} working={gun.IsWorking}");
+		}
+		string modes = string.Join(", ", counts.Select(kv => kv.Value + " " + kv.Key));
+		MyAPIGateway.Utilities.ShowMessage(Plugin.Name, $"{group.Name}: {group.Guns.Count} guns ({turrets} turrets, {wcTurrets} of them WeaponCore; {vanilla} guns without WeaponCore). Shoot Mode: {modes}. Details in the game log.");
 	}
 
 	public static void Clear()

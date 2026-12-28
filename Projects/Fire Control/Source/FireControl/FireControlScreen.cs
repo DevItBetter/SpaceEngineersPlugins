@@ -98,7 +98,7 @@ public class FireControlScreen : MyGuiScreenBase
 		float row = below + 0.14f;
 		AddButton(-0.25f, row, 0.12f, "< Group", () => { Armory.NextGroup(-1); RefreshTexts(); }).SetToolTip("Previous weapon group, the same as the stick action.");
 		AddButton(-0.12f, row, 0.12f, "Group >", () => { Armory.NextGroup(1); RefreshTexts(); }).SetToolTip("Next weapon group, the same as the stick action.");
-		AddButton(0.06f, row, 0.2f, "Turret mode", CycleTurrets).SetToolTip("Switches the selected group's WeaponCore turrets: turret AI (they track and shoot on their own), crosshair (they aim where your crosshair points) or fixed (targeting off, they sit at rest and fire straight along it). The same as the stick action.");
+		AddButton(0.06f, row, 0.2f, "Turret mode", CycleTurrets).SetToolTip("Switches the selected group's turrets: turret AI (they track and shoot on their own), crosshair (they aim where your crosshair points) or fixed (targeting off, they sit at rest and fire straight along it). The same as the stick action.");
 
 		// Help / Back share the bottom-right spot, like the other plugins. Esc closes the window.
 		AddButton(0.24f, 0.35f, 0.14f, "Help", () => SetHelp(true));
@@ -178,7 +178,7 @@ public class FireControlScreen : MyGuiScreenBase
 	{
 		if (!Turrets.Cycle(Armory.Seat, Armory.Group))
 		{
-			MyAPIGateway.Utilities.ShowNotification(Armory.Seat == null ? "Fire Control: sit in the ship first" : "Fire Control: no WeaponCore turrets in this group", 1500);
+			MyAPIGateway.Utilities.ShowNotification(Armory.Seat == null ? "Fire Control: sit in the ship first" : "Fire Control: no turrets in this group", 1500);
 		}
 		RefreshTexts();
 	}
@@ -235,17 +235,17 @@ public class FireControlScreen : MyGuiScreenBase
 		"JOYSTICKS\n" +
 		"Fire Control reads every attached joystick itself, sharing it with the game: all buttons and hats of a HOTAS stick and throttle can be bound, also the ones the game can't use (it stops at button 16 and one hat). The window lists the joysticks it found. Plugged one in? Reopen the window. Where it can't read them itself (Linux), it uses the game's two joysticks from Options > Controls, buttons 1 to 16 and one hat each. A button that is also bound in the game's own Controls does both things, so use free buttons.\n\n" +
 		"TURRETS\n" +
-		"WeaponCore turrets in a group can work three ways, set per group with the Turret mode button or stick action:\n" +
+		"Turrets in a group can work three ways, set per group with the Turret mode button or stick action:\n" +
 		"- Turret AI: as you set them up in the terminal. They track and shoot on their own; Fire Control changes nothing.\n" +
-		"- Crosshair: WeaponCore's Manual control mode. They aim where your crosshair points, so from the cockpit they act like forward guns, and Fire fires them. Free look moves them too. Weapons that don't allow Manual stay as they are.\n" +
-		"- Fixed: their targeting (grids, projectiles, characters, meteors) is switched off, so after a few seconds they rest at their home position and Fire fires them along it. Home is relative to how the turret is mounted. WeaponCore weapons that need a target to fire won't fire in this mode unless you turn on their own Override switch in the terminal; Fire Control leaves that switch alone.\n" +
+		"- Crosshair: WeaponCore's Manual control mode. They aim where your crosshair points, so from the cockpit they act like forward guns, and Fire fires them. Free look moves them too. Weapons that don't allow Manual stay as they are. Turrets WeaponCore doesn't run have no crosshair mode and stay on their own AI.\n" +
+		"- Fixed: their targeting (grids, projectiles, characters, meteors) is switched off, so after a few seconds they rest at their home position and Fire fires them along it. Home is relative to how the turret is mounted; turrets WeaponCore doesn't run have their target switches and idle rotation turned off and are turned straight out from their mount. WeaponCore weapons that need a target to fire won't fire in this mode unless you turn on their own Override switch in the terminal; Fire Control leaves that switch alone.\n" +
 		"Switching sends the same setting changes you would make by hand in the terminal, a few per tick. Fire Control remembers what each turret had and puts it back when the group goes back to Turret AI, so change turret settings by hand only in Turret AI mode. The HUD line shows the mode.\n\n" +
 		"HUD LINE\n" +
 		"While seated, a line at the bottom left of the screen (above the game's status panel) shows the group or gun selected and whether it's firing (red while firing). Turn it off here or with /fc hud; changes of selection still show for a moment. Move HUD line closes this window and lets you place it with the mouse; it hides with the game's HUD.\n\n" +
 		"WHAT IT DOES AND DOESN'T DO\n" +
 		"Fire uses each weapon's own Shoot On / Shoot Off action, the same one a toolbar slot runs, so the server sees ordinary player fire. Fire Control never aims, picks targets or fires on its own, and fires no faster than the weapons allow. Turrets aim the way WeaponCore aims them: at targets of their own in Turret AI mode, at your crosshair in Crosshair mode. The stick does nothing while a window or chat is open, and held fire stops then. WeaponCore's own Shoot Mode on each weapon still applies.\n\n" +
 		"CHAT\n" +
-		"/fc opens this window. /fc hud turns the HUD line on or off.\n\n" +
+		"/fc opens this window. /fc hud turns the HUD line on or off. /fc check says what the selected group holds and each gun's WeaponCore Shoot Mode (details in the game log).\n\n" +
 		"FILES\n" +
 		"FireControl_Settings.txt in the plugin's local storage holds the bindings and the HUD switch, the same in every world. FireControl_<world>_Turrets.txt holds each group's turret mode and the turret settings to put back.";
 }

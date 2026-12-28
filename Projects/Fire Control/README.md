@@ -5,7 +5,7 @@ A client-side Pulsar plugin for Space Engineers that puts your ship's weapon gro
 - **Weapon groups**: the block groups (terminal, K) on the ship you're flying (cockpit, control seat or remote control; not cryo chambers or passenger seats) that hold at least one weapon you can use, in name order. Only the weapons in a group count. WeaponCore weapons and vanilla guns both work.
 - **Group or single gun**: fire the whole group, or pick one gun of it and fire that alone.
 - **Hold to fire**: fires while the button is held and stops when you let go. Changing the selection while holding moves the fire to the new pick.
-- **Turret modes** per group, for WeaponCore turrets: *Turret AI* (they track and shoot on their own, as you set them up), *Crosshair* (WeaponCore's Manual mode: they aim where your crosshair points, like forward guns) or *Fixed* (targeting off: they rest at their home position and fire along it).
+- **Turret modes** per group, for any turret: *Turret AI* (they track and shoot on their own, as you set them up), *Crosshair* (WeaponCore's Manual mode: they aim where your crosshair points, like forward guns) or *Fixed* (targeting off: they rest at their home position and fire along it).
 - **HUD line**: the selected group or gun and whether it's firing (red while firing). Bottom left by default, above the game's status panel; *Move HUD line* in the window places it with the mouse. Hidden with the game's HUD. Can be switched off; changes of selection still show for a moment.
 
 Fire Control never aims, picks targets or fires on its own; turrets aim the way WeaponCore aims them. It presses the same *Shoot On* / *Shoot Off* action a toolbar slot does, only while you hold the button, and no faster than the weapons allow.
@@ -30,10 +30,11 @@ Fire Control never aims, picks targets or fires on its own; turrets aim the way 
 |---|---|
 | `/fc` | Opens the window |
 | `/fc hud` | Turns the HUD line on or off |
+| `/fc check` | What the selected group holds and each gun's WeaponCore Shoot Mode (details in the game log) |
 
 **Joysticks**: Fire Control reads every attached joystick itself (DirectInput, shared with the game), so every button and hat of a HOTAS stick and throttle can be bound, also past the game's own limit of 16 buttons and one hat. Reopen the window after plugging one in. On Linux it uses the game's two joysticks from Options > Controls instead, buttons 1 to 16 and one hat each. A button that is also bound in the game's own Controls does both things, so use free buttons. The stick does nothing while a window or chat is open, and held fire stops then.
 
-**Turrets**: only WeaponCore tracking weapons switch mode. *Fixed* turrets whose weapon needs a target won't fire unless you turn on their own *Override* switch; Fire Control leaves that alone. Fire Control remembers each turret's settings and puts them back when the group returns to *Turret AI*, so change turret settings by hand only in that mode.
+**Turrets**: turrets WeaponCore runs use its settings; other turrets have no *Crosshair* mode, and *Fixed* turns their target switches and idle rotation off and points them straight out from the mount. *Fixed* turrets whose weapon needs a target won't fire unless you turn on their own *Override* switch; Fire Control leaves that alone. Fire Control remembers each turret's settings and puts them back when the group returns to *Turret AI*, so change turret settings by hand only in that mode.
 
 ## What the server sees
 
@@ -41,7 +42,7 @@ Fire Control never aims, picks targets or fires on its own; turrets aim the way 
 |---|---|
 | Fire | Each weapon's own *Shoot On* when you press, *Shoot Off* when you let go: the same request as clicking that weapon in a toolbar slot (on WeaponCore weapons, WeaponCore's own shoot request). The server and WeaponCore check access and the weapon's settings as for a click. |
 | Selecting groups and guns, HUD line | Nothing. Read from what your game already has. |
-| Turret mode | The same setting changes as in the terminal: *Control Mode*, and the *Grids*, *Projectiles*, *Biologicals* and *Meteors* target switches, a few per tick, only for the selected group's WeaponCore turrets, only when you switch. They are saved with the turrets like any setting change. |
+| Turret mode | The same setting changes as in the terminal: *Control Mode*, and the *Grids*, *Projectiles*, *Biologicals* and *Meteors* target switches, a few per tick, only for the selected group's turrets, only when you switch. Turrets WeaponCore doesn't run get their own target switches and idle rotation instead, and in *Fixed* one azimuth/elevation change. They are saved with the turrets like any setting change. |
 | Settings, window, chat commands | Nothing. Settings stay on your PC; nothing is written to your grids (no Custom Data, no names, no toolbar slots; turret modes change only the turret settings listed above). |
 
 ## Files

@@ -171,7 +171,7 @@ public class FireControlSession : MySessionComponentBase
 				}
 				else
 				{
-					MyAPIGateway.Utilities.ShowNotification("Fire Control: no WeaponCore turrets in this group", 1500);
+					MyAPIGateway.Utilities.ShowNotification("Fire Control: no turrets in this group", 1500);
 				}
 			}
 			Armory.SetFire(Held(StickAction.Fire));
@@ -239,13 +239,16 @@ public class FireControlSession : MySessionComponentBase
 		case "":
 			OpenMenu();
 			break;
+		case "check":
+			Armory.Check();
+			break;
 		case "hud":
 			Settings.Hud = !Settings.Hud;
 			Settings.Save();
 			MyAPIGateway.Utilities.ShowMessage(Plugin.Name, "HUD line " + (Settings.Hud ? "on." : "off."));
 			break;
 		default:
-			MyAPIGateway.Utilities.ShowMessage(Plugin.Name, "Commands: /fc (window), /fc hud (HUD line on/off).");
+			MyAPIGateway.Utilities.ShowMessage(Plugin.Name, "Commands: /fc (window), /fc hud (HUD line on/off), /fc check (how the selected group's guns are set up).");
 			break;
 		}
 	}
