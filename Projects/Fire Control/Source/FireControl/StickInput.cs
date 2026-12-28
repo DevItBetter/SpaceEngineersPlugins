@@ -49,7 +49,7 @@ internal struct StickButton
 	/// A short device name for the window: "Throttle", "Stick" or "Pedals" when the name says so (an X-56 shows up as
 	/// "Saitek Pro Flight X-56 Rhino Throttle" and "... Stick"), else the last two words.
 	/// </summary>
-	private static string ShortName(string name)
+	internal static string ShortName(string name)
 	{
 		name = (name ?? "").Trim();
 		string lower = name.ToLowerInvariant();
@@ -160,7 +160,7 @@ internal static class StickInput
 		{
 			foreach (Device d in s_devices)
 			{
-				yield return d.Hats > 0 || d.Buttons > 0 ? $"{d.Name} ({d.Buttons} buttons, {d.Hats} hat{(d.Hats == 1 ? "" : "s")})" : d.Name;
+				yield return d.Hats > 0 || d.Buttons > 0 ? $"{StickButton.ShortName(d.Name)} ({d.Buttons} buttons, {d.Hats} hat{(d.Hats == 1 ? "" : "s")})" : StickButton.ShortName(d.Name);
 			}
 		}
 	}
