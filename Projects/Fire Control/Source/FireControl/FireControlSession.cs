@@ -36,6 +36,9 @@ public class FireControlSession : MySessionComponentBase
 	/// <summary>Set by the window while it waits for a button to bind; input then goes to the window only.</summary>
 	public static bool Capturing;
 
+	/// <summary>The window's handler for the next stick press while <see cref="Capturing"/> is on.</summary>
+	internal static Action<StickButton> Captured;
+
 	public override void BeforeStart()
 	{
 		try
@@ -45,6 +48,8 @@ public class FireControlSession : MySessionComponentBase
 				return;
 			}
 			Settings.Load();
+			Turrets.LoadWorld();
+			StickInput.Start();
 			MyAPIGateway.Utilities.MessageEntered += OnMessageEntered;
 			PluginSwitcher.Register(Plugin.Name, OpenMenu, ToolboxStatus);
 			_started = true;
@@ -60,6 +65,8 @@ public class FireControlSession : MySessionComponentBase
 		try
 		{
 			Armory.Clear();
+			Turrets.UnloadWorld();
+			StickInput.Stop();
 			MyAPIGateway.Utilities.MessageEntered -= OnMessageEntered;
 			PluginSwitcher.Unregister();
 			_hud?.Hide();
@@ -94,6 +101,12 @@ public class FireControlSession : MySessionComponentBase
 	private void Update()
 	{
 		_tick++;
+		StickInput.Update();
+		Turrets.Update();
+		if (Capturing && StickInput.AnyNewPress(out StickButton pressed))
+		{
+			Captured?.Invoke(pressed);
+		}
 		IMyShipController seat = MyAPIGateway.Session?.ControlledObject as IMyShipController;
 		if (seat != Armory.Seat)
 		{
@@ -110,7 +123,6 @@ public class FireControlSession : MySessionComponentBase
 			return;
 		}
 
-		VRage.ModAPI.IMyInput input = MyAPIGateway.Input;
 		// While a window or chat is open, or the window is waiting for a button, the stick does nothing here, and
 		// held fire stops.
 		bool blocked = Capturing || MyAPIGateway.Gui.IsCursorVisible || MyAPIGateway.Gui.ChatEntryVisible;
@@ -120,32 +132,43 @@ public class FireControlSession : MySessionComponentBase
 		}
 		else
 		{
-			if (Pressed(input, StickAction.NextGroup))
+			if (Pressed(StickAction.NextGroup))
 			{
 				Armory.NextGroup(1);
 				Flash();
 			}
-			if (Pressed(input, StickAction.PreviousGroup))
+			if (Pressed(StickAction.PreviousGroup))
 			{
 				Armory.NextGroup(-1);
 				Flash();
 			}
-			if (Pressed(input, StickAction.NextGun))
+			if (Pressed(StickAction.NextGun))
 			{
 				Armory.NextGun(1);
 				Flash();
 			}
-			if (Pressed(input, StickAction.PreviousGun))
+			if (Pressed(StickAction.PreviousGun))
 			{
 				Armory.NextGun(-1);
 				Flash();
 			}
-			if (Pressed(input, StickAction.GroupOrSingle))
+			if (Pressed(StickAction.GroupOrSingle))
 			{
 				Armory.ToggleSingle();
 				Flash();
 			}
-			Armory.SetFire(Held(input, StickAction.Fire));
+			if (Pressed(StickAction.TurretMode))
+			{
+				if (Turrets.Cycle(seat, Armory.Group))
+				{
+					Flash();
+				}
+				else
+				{
+					MyAPIGateway.Utilities.ShowNotification("Fire Control: no WeaponCore turrets in this group", 1500);
+				}
+			}
+			Armory.SetFire(Held(StickAction.Fire));
 		}
 
 		if (_tick % HudTicks == 0)
@@ -154,16 +177,14 @@ public class FireControlSession : MySessionComponentBase
 		}
 	}
 
-	private static bool Pressed(VRage.ModAPI.IMyInput input, StickAction action)
+	private static bool Pressed(StickAction action)
 	{
-		StickButton b = Settings.Get(action);
-		return b.IsSet && input.IsJoystickButtonNewPressed(b.Button, b.Device);
+		return StickInput.IsNewPress(Settings.Get(action));
 	}
 
-	private static bool Held(VRage.ModAPI.IMyInput input, StickAction action)
+	private static bool Held(StickAction action)
 	{
-		StickButton b = Settings.Get(action);
-		return b.IsSet && input.IsJoystickButtonPressed(b.Button, b.Device);
+		return StickInput.IsDown(Settings.Get(action));
 	}
 
 	/// <summary>With the HUD line off, a change of selection still shows for a moment.</summary>

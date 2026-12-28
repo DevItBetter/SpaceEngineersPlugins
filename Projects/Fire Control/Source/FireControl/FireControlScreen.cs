@@ -17,8 +17,6 @@ namespace FireControl;
 /// </summary>
 public class FireControlScreen : MyGuiScreenBase
 {
-	private static readonly MyJoystickButtonsEnum[] Buttons = BuildButtons();
-
 	private readonly List<MyGuiControlBase> _mainControls = new List<MyGuiControlBase>();
 
 	private readonly List<MyGuiControlBase> _helpControls = new List<MyGuiControlBase>();
@@ -32,30 +30,19 @@ public class FireControlScreen : MyGuiScreenBase
 	private StickAction? _capturing;
 
 	public FireControlScreen()
-		: base(new Vector2(0.5f, 0.5f), MyGuiConstants.SCREEN_BACKGROUND_COLOR, new Vector2(0.7f, 0.72f))
+		: base(new Vector2(0.5f, 0.5f), MyGuiConstants.SCREEN_BACKGROUND_COLOR, new Vector2(0.7f, 0.82f))
 	{
 		EnabledBackgroundFade = true;
 		m_closeOnEsc = true;
 		CanHideOthers = true;
+		// Picks up a stick plugged in since the last look.
+		StickInput.Rescan();
 		RecreateControls(constructor: true);
 	}
 
 	public override string GetFriendlyName()
 	{
 		return "FireControlScreen";
-	}
-
-	private static MyJoystickButtonsEnum[] BuildButtons()
-	{
-		List<MyJoystickButtonsEnum> list = new List<MyJoystickButtonsEnum>();
-		foreach (MyJoystickButtonsEnum b in Enum.GetValues(typeof(MyJoystickButtonsEnum)))
-		{
-			if (b != MyJoystickButtonsEnum.None)
-			{
-				list.Add(b);
-			}
-		}
-		return list.ToArray();
 	}
 
 	public override void RecreateControls(bool constructor)
@@ -99,10 +86,14 @@ public class FireControlScreen : MyGuiScreenBase
 		AddMain(_status);
 		_selection = new MyGuiControlLabel(new Vector2(-0.31f, below + 0.09f), null, "", null, 0.75f, "Blue", MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER);
 		AddMain(_selection);
+		float row = below + 0.14f;
+		AddButton(-0.25f, row, 0.12f, "< Group", () => { Armory.NextGroup(-1); RefreshTexts(); }).SetToolTip("Previous weapon group, the same as the stick action.");
+		AddButton(-0.12f, row, 0.12f, "Group >", () => { Armory.NextGroup(1); RefreshTexts(); }).SetToolTip("Next weapon group, the same as the stick action.");
+		AddButton(0.06f, row, 0.2f, "Turret mode", CycleTurrets).SetToolTip("Switches the selected group's WeaponCore turrets: turret AI (they track and shoot on their own), crosshair (they aim where your crosshair points) or fixed (targeting off, they sit at rest and fire straight along it). The same as the stick action.");
 
 		// Help / Back share the bottom-right spot, like the other plugins. Esc closes the window.
-		AddButton(0.24f, 0.3f, 0.14f, "Help", () => SetHelp(true));
-		MyGuiControlMultilineText help = new MyGuiControlMultilineText(new Vector2(0f, -0.28f), new Vector2(0.62f, 0.53f), null, "Blue", 0.8f, MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_TOP, null, drawScrollbarV: true, drawScrollbarH: false, MyGuiDrawAlignEnum.HORISONTAL_CENTER_AND_VERTICAL_TOP)
+		AddButton(0.24f, 0.35f, 0.14f, "Help", () => SetHelp(true));
+		MyGuiControlMultilineText help = new MyGuiControlMultilineText(new Vector2(0f, -0.3f), new Vector2(0.62f, 0.6f), null, "Blue", 0.8f, MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_TOP, null, drawScrollbarV: true, drawScrollbarH: false, MyGuiDrawAlignEnum.HORISONTAL_CENTER_AND_VERTICAL_TOP)
 		{
 			OriginAlign = MyGuiDrawAlignEnum.HORISONTAL_CENTER_AND_VERTICAL_TOP,
 			Visible = false
@@ -110,7 +101,7 @@ public class FireControlScreen : MyGuiScreenBase
 		help.AppendText(HelpText);
 		Controls.Add(help);
 		_helpControls.Add(help);
-		MyGuiControlButton back = AddButton(0.24f, 0.3f, 0.14f, "Back", () => SetHelp(false));
+		MyGuiControlButton back = AddButton(0.24f, 0.35f, 0.14f, "Back", () => SetHelp(false));
 		back.Visible = false;
 		_mainControls.Remove(back);
 		_helpControls.Add(back);
@@ -152,6 +143,7 @@ public class FireControlScreen : MyGuiScreenBase
 			return;
 		}
 		_capturing = action;
+		FireControlSession.Captured = OnCaptured;
 		FireControlSession.Capturing = true;
 		RefreshTexts();
 	}
@@ -160,28 +152,31 @@ public class FireControlScreen : MyGuiScreenBase
 	{
 		_capturing = null;
 		FireControlSession.Capturing = false;
+		FireControlSession.Captured = null;
+		RefreshTexts();
+	}
+
+	private void OnCaptured(StickButton button)
+	{
+		if (_capturing.HasValue)
+		{
+			Settings.Set(_capturing.Value, button);
+		}
+		StopCapture();
+	}
+
+	private void CycleTurrets()
+	{
+		if (!Turrets.Cycle(Armory.Seat, Armory.Group))
+		{
+			MyAPIGateway.Utilities.ShowNotification(Armory.Seat == null ? "Fire Control: sit in the ship first" : "Fire Control: no WeaponCore turrets in this group", 1500);
+		}
 		RefreshTexts();
 	}
 
 	public override bool Update(bool hasFocus)
 	{
-		if (_capturing.HasValue)
-		{
-			VRage.ModAPI.IMyInput input = MyAPIGateway.Input;
-			for (int device = 0; device <= 1; device++)
-			{
-				foreach (MyJoystickButtonsEnum b in Buttons)
-				{
-					if (input.IsJoystickButtonNewPressed(b, device))
-					{
-						Settings.Set(_capturing.Value, new StickButton { Device = device, Button = b });
-						StopCapture();
-						return base.Update(hasFocus);
-					}
-				}
-			}
-		}
-		else if (_status != null && MyAPIGateway.Session != null && MyAPIGateway.Session.GameplayFrameCounter % 30 == 0)
+		if (!_capturing.HasValue && _status != null && MyAPIGateway.Session != null && MyAPIGateway.Session.GameplayFrameCounter % 30 == 0)
 		{
 			RefreshTexts();
 		}
@@ -191,6 +186,7 @@ public class FireControlScreen : MyGuiScreenBase
 	protected override void OnClosed()
 	{
 		FireControlSession.Capturing = false;
+		FireControlSession.Captured = null;
 		base.OnClosed();
 	}
 
@@ -207,25 +203,12 @@ public class FireControlScreen : MyGuiScreenBase
 		_selection.Text = Armory.Seat == null ? "Sit in a cockpit or control seat to see its weapon groups." : $"{Armory.Groups.Count} weapon group(s). {Armory.Status()}";
 	}
 
-	/// <summary>The joysticks the game is using (Options > Controls picks them); only those two can be bound.</summary>
+	/// <summary>The joysticks Fire Control can read, or why it falls back to the game's two.</summary>
 	private static string Sticks()
 	{
-		VRage.ModAPI.IMyInput input = MyAPIGateway.Input;
-		string first = input.IsJoystickConnected() ? input.JoystickInstanceName : null;
-		string second = null;
-		try
-		{
-			second = (MyInput.Static as MyVRageInput)?.JoystickInstanceNameSecondary;
-		}
-		catch (Exception ex)
-		{
-			MyLog.Default.WriteLineAndConsole($"[FireControl] Second joystick name: {ex.Message}");
-		}
-		if (string.IsNullOrEmpty(first) && string.IsNullOrEmpty(second))
-		{
-			return "No joystick in use: pick one in Options > Controls.";
-		}
-		return "Stick 1: " + (string.IsNullOrEmpty(first) ? "none" : first) + "    Stick 2: " + (string.IsNullOrEmpty(second) ? "none" : second);
+		string names = string.Join("; ", StickInput.DeviceNames);
+		string text = names.Length == 0 ? "No joystick found. Plug it in; Fire Control looks again every 10 seconds." : "Joysticks: " + names;
+		return StickInput.Problem == null ? text : text + "  " + StickInput.Problem;
 	}
 
 	private const string HelpText =
@@ -237,15 +220,22 @@ public class FireControlScreen : MyGuiScreenBase
 		"- Next / Previous group: cycle through the weapon groups.\n" +
 		"- Next / Previous gun: pick one gun of the group. In group mode the first press switches to single-gun mode on the gun shown; then it cycles.\n" +
 		"- Fire (hold): fires the whole group, or the single gun, while held, and stops when you let go. Changing the selection while holding moves the fire to the new pick.\n" +
-		"- Group / single gun: switches between firing the whole group and the one gun.\n\n" +
+		"- Group / single gun: switches between firing the whole group and the one gun.\n" +
+		"- Turret mode: switches the selected group's turrets between turret AI, crosshair and fixed (see TURRETS).\n\n" +
 		"JOYSTICKS\n" +
-		"The game reads two joysticks, the ones picked in Options > Controls (a HOTAS stick and throttle can be Stick 1 and Stick 2), with buttons 1 to 16 and one hat each. Fire Control uses the same two. A button that is also bound in the game's own Controls does both things, so use free buttons.\n\n" +
+		"Fire Control reads every attached joystick itself, sharing it with the game: all buttons and hats of a HOTAS stick and throttle can be bound, also the ones the game can't use (it stops at button 16 and one hat). The window lists the joysticks it found. Plugged one in? Reopen the window. Where it can't read them itself (Linux), it uses the game's two joysticks from Options > Controls, buttons 1 to 16 and one hat each. A button that is also bound in the game's own Controls does both things, so use free buttons.\n\n" +
+		"TURRETS\n" +
+		"WeaponCore turrets in a group can work three ways, set per group with the Turret mode button or stick action:\n" +
+		"- Turret AI: as you set them up in the terminal. They track and shoot on their own; Fire Control changes nothing.\n" +
+		"- Crosshair: WeaponCore's Manual control mode. They aim where your crosshair points, so from the cockpit they act like forward guns, and Fire fires them. Free look moves them too. Weapons that don't allow Manual stay as they are.\n" +
+		"- Fixed: their targeting (grids, projectiles, characters, meteors) is switched off, so after a few seconds they rest at their home position and Fire fires them along it. Home is relative to how the turret is mounted. WeaponCore weapons that need a target to fire won't fire in this mode unless you turn on their own Override switch in the terminal; Fire Control leaves that switch alone.\n" +
+		"Switching sends the same setting changes you would make by hand in the terminal, a few per tick. Fire Control remembers what each turret had and puts it back when the group goes back to Turret AI, so change turret settings by hand only in Turret AI mode. The HUD line shows the mode.\n\n" +
 		"HUD LINE\n" +
 		"While seated, a line at the top of the screen shows the group or gun selected and whether it's firing (red while firing). Turn it off here or with /fc hud; changes of selection still show for a moment.\n\n" +
 		"WHAT IT DOES AND DOESN'T DO\n" +
-		"Fire uses each weapon's own Shoot On / Shoot Off action, the same one a toolbar slot runs, so the server sees ordinary player fire. Fire Control never aims, picks targets or fires on its own, and fires no faster than the weapons allow. The stick does nothing while a window or chat is open, and held fire stops then. WeaponCore's own Shoot Mode on each weapon still applies.\n\n" +
+		"Fire uses each weapon's own Shoot On / Shoot Off action, the same one a toolbar slot runs, so the server sees ordinary player fire. Fire Control never aims, picks targets or fires on its own, and fires no faster than the weapons allow. Turrets aim the way WeaponCore aims them: at targets of their own in Turret AI mode, at your crosshair in Crosshair mode. The stick does nothing while a window or chat is open, and held fire stops then. WeaponCore's own Shoot Mode on each weapon still applies.\n\n" +
 		"CHAT\n" +
 		"/fc opens this window. /fc hud turns the HUD line on or off.\n\n" +
 		"FILES\n" +
-		"FireControl_Settings.txt in the plugin's local storage holds the bindings and the HUD switch, the same in every world.";
+		"FireControl_Settings.txt in the plugin's local storage holds the bindings and the HUD switch, the same in every world. FireControl_<world>_Turrets.txt holds each group's turret mode and the turret settings to put back.";
 }

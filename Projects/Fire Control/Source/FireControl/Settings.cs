@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using Sandbox.ModAPI;
 using TimShared;
-using VRage.Input;
 using VRage.Utils;
 
 namespace FireControl;
@@ -16,69 +15,8 @@ internal enum StickAction
 	NextGun,
 	PreviousGun,
 	Fire,
-	GroupOrSingle
-}
-
-/// <summary>
-/// One joystick button: the game's joystick slot (0 = the joystick picked in Controls, 1 = the second one) and the
-/// button or hat direction on it.
-/// </summary>
-internal struct StickButton
-{
-	public int Device;
-
-	public MyJoystickButtonsEnum Button;
-
-	public bool IsSet => Button != MyJoystickButtonsEnum.None;
-
-	public string Text
-	{
-		get
-		{
-			if (!IsSet)
-			{
-				return "(not bound)";
-			}
-			string name = ButtonName(Button);
-			return Device == 0 ? "Stick 1 " + name : "Stick 2 " + name;
-		}
-	}
-
-	public override string ToString()
-	{
-		return IsSet ? Device + ":" + Button : "";
-	}
-
-	public static bool TryParse(string text, out StickButton button)
-	{
-		button = default;
-		string[] parts = (text ?? "").Split(':');
-		if (parts.Length != 2 || !int.TryParse(parts[0], out int device) || device < 0 || device > 1
-			|| !Enum.TryParse(parts[1], out MyJoystickButtonsEnum b) || !Enum.IsDefined(typeof(MyJoystickButtonsEnum), b))
-		{
-			return false;
-		}
-		button = new StickButton { Device = device, Button = b };
-		return true;
-	}
-
-	public static string ButtonName(MyJoystickButtonsEnum button)
-	{
-		switch (button)
-		{
-		case MyJoystickButtonsEnum.JDUp:
-			return "hat up";
-		case MyJoystickButtonsEnum.JDDown:
-			return "hat down";
-		case MyJoystickButtonsEnum.JDLeft:
-			return "hat left";
-		case MyJoystickButtonsEnum.JDRight:
-			return "hat right";
-		default:
-			// J01 .. J16 -> "button 1" .. "button 16".
-			return "button " + ((int)button - (int)MyJoystickButtonsEnum.J01 + 1);
-		}
-	}
+	GroupOrSingle,
+	TurretMode
 }
 
 /// <summary>
@@ -107,7 +45,7 @@ internal static class Settings
 		{
 			for (int i = 0; i < s_binds.Length; i++)
 			{
-				if (s_binds[i].Device == button.Device && s_binds[i].Button == button.Button)
+				if (s_binds[i].Same(button))
 				{
 					s_binds[i] = default;
 				}
@@ -131,8 +69,10 @@ internal static class Settings
 			return "Previous gun";
 		case StickAction.Fire:
 			return "Fire (hold)";
-		default:
+		case StickAction.GroupOrSingle:
 			return "Group / single gun";
+		default:
+			return "Turret mode";
 		}
 	}
 

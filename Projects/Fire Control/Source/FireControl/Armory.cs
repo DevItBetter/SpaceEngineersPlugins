@@ -11,6 +11,9 @@ internal sealed class WeaponGroup
 	public string Name;
 
 	public readonly List<IMyTerminalBlock> Guns = new List<IMyTerminalBlock>();
+
+	/// <summary>How many of the guns are WeaponCore tracking weapons (turrets), counted when the groups are read.</summary>
+	public int Turrets;
 }
 
 /// <summary>
@@ -99,6 +102,7 @@ internal static class Armory
 			if (group != null)
 			{
 				group.Guns.Sort((a, b) => string.Compare(a.CustomName, b.CustomName, StringComparison.CurrentCultureIgnoreCase));
+				group.Turrets = Turrets.TrackingCount(group);
 				s_groups.Add(group);
 			}
 		}
@@ -256,13 +260,14 @@ internal static class Armory
 			return "Fire Control: no weapon groups on this ship";
 		}
 		string fire = Firing ? "FIRING" : "ready";
+		string turrets = group.Turrets == 0 ? "" : " [turrets: " + Turrets.Label(Turrets.ModeOf(s_seat, group)) + (Turrets.Busy ? ", switching" : "") + "]";
 		if (!Single)
 		{
-			return $"Fire Control: {group.Name} (all {group.Guns.Count}) - {fire}";
+			return $"Fire Control: {group.Name} (all {group.Guns.Count}){turrets} - {fire}";
 		}
 		IMyTerminalBlock gun = Gun;
 		string off = gun != null && !gun.IsWorking ? " (not working)" : "";
-		return $"Fire Control: {group.Name} {s_gunIndex + 1}/{group.Guns.Count} {gun?.CustomName}{off} - {fire}";
+		return $"Fire Control: {group.Name} {s_gunIndex + 1}/{group.Guns.Count} {gun?.CustomName}{off}{turrets} - {fire}";
 	}
 
 	public static void Clear()
