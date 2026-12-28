@@ -1,3 +1,4 @@
+using System;
 using Sandbox.Graphics;
 using Sandbox.Graphics.GUI;
 using Sandbox.ModAPI;
@@ -94,6 +95,8 @@ internal static class Hud
 			Controls.Add(_label);
 		}
 
+		public Vector2 TextSize => _label.GetTextSize();
+
 		public void MoveTo(Vector2 topLeft)
 		{
 			_label.Position = Position(topLeft.X, topLeft.Y);
@@ -142,7 +145,12 @@ internal static class Hud
 		{
 			base.HandleInput(receivedFocusInThisUpdate);
 			Vector2 mouse = MyGuiManager.MouseCursorPosition;
-			Vector2 topLeft = new Vector2(MathHelper.Clamp(mouse.X, 0f, 0.95f), MathHelper.Clamp(mouse.Y, 0f, 0.97f));
+			// GUI coordinates run 0-1 over a 4:3 area in the middle of the screen; on a wide screen the edges are past 0 and 1.
+			Rectangle full = MyGuiManager.GetFullscreenRectangle();
+			Vector2 min = MyGuiManager.GetNormalizedCoordinateFromScreenCoordinate(new Vector2(full.Left, full.Top));
+			Vector2 max = MyGuiManager.GetNormalizedCoordinateFromScreenCoordinate(new Vector2(full.Right, full.Bottom));
+			Vector2 size = _line?.TextSize ?? Vector2.Zero;
+			Vector2 topLeft = new Vector2(MathHelper.Clamp(mouse.X, min.X, Math.Max(min.X, max.X - size.X)), MathHelper.Clamp(mouse.Y, min.Y, Math.Max(min.Y, max.Y - size.Y)));
 			_line?.MoveTo(topLeft);
 			if (receivedFocusInThisUpdate)
 			{

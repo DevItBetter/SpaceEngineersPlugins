@@ -45,10 +45,29 @@ internal struct StickButton
 		return "button " + (index + 1);
 	}
 
+	/// <summary>
+	/// A short device name for the window: "Throttle", "Stick" or "Pedals" when the name says so (an X-56 shows up as
+	/// "Saitek Pro Flight X-56 Rhino Throttle" and "... Stick"), else the last two words.
+	/// </summary>
 	private static string ShortName(string name)
 	{
 		name = (name ?? "").Trim();
-		return name.Length == 0 ? "Stick" : name.Length > 24 ? name.Substring(0, 24) : name;
+		string lower = name.ToLowerInvariant();
+		if (lower.Contains("throttle"))
+		{
+			return "Throttle";
+		}
+		if (lower.Contains("pedal") || lower.Contains("rudder"))
+		{
+			return "Pedals";
+		}
+		if (lower.Contains("stick"))
+		{
+			return "Stick";
+		}
+		string[] words = name.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+		string tail = words.Length <= 2 ? name : words[words.Length - 2] + " " + words[words.Length - 1];
+		return tail.Length == 0 ? "Stick" : tail.Length > 14 ? tail.Substring(0, 14) : tail;
 	}
 
 	/// <summary>Stored as device|index|name; the name is last because it may hold anything.</summary>

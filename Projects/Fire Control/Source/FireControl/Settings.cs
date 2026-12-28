@@ -33,7 +33,7 @@ internal static class Settings
 
 	public static bool Hud = true;
 
-	/// <summary>Top-left corner of the HUD line, 0-1 across and down the screen. Default: bottom left, above the game's status panel.</summary>
+	/// <summary>Top-left corner of the HUD line in GUI coordinates (0-1 is the 4:3 middle of the screen; wide screens reach past it). Default: bottom left, above the game's status panel.</summary>
 	public static float HudX = 0.02f;
 
 	public static float HudY = 0.76f;
@@ -113,11 +113,11 @@ internal static class Settings
 			{
 				Hud = on;
 			}
-			if (values.TryGetValue("HudX", out string hx) && float.TryParse(hx, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float x) && x >= 0f && x <= 1f)
+			if (values.TryGetValue("HudX", out string hx) && float.TryParse(hx, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float x) && x >= -0.5f && x <= 1.5f)
 			{
 				HudX = x;
 			}
-			if (values.TryGetValue("HudY", out string hy) && float.TryParse(hy, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float y) && y >= 0f && y <= 1f)
+			if (values.TryGetValue("HudY", out string hy) && float.TryParse(hy, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float y) && y >= -0.5f && y <= 1.5f)
 			{
 				HudY = y;
 			}
