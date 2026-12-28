@@ -388,6 +388,95 @@ internal static class Sources
 		}
 	}
 
+	/// <summary>
+	/// Grids with at least one inventory you have access to, for "Minus stock on" (e.g. your home base), nearest first.
+	/// With <paramref name="docked"/>, each logical group (connectors, rotors, pistons, hinges) is listed once, under its
+	/// biggest grid.
+	/// </summary>
+	public static List<Source> StockGrids(bool docked)
+	{
+		HashSet<long> listed = new HashSet<long>();
+		List<KeyValuePair<double, Source>> found = new List<KeyValuePair<double, Source>>();
+		foreach (MyCubeGrid grid in Grids())
+		{
+			if (listed.Contains(grid.EntityId))
+			{
+				continue;
+			}
+			List<MyCubeGrid> members = docked ? Logical(grid) : new List<MyCubeGrid> { grid };
+			foreach (MyCubeGrid member in members)
+			{
+				listed.Add(member.EntityId);
+			}
+			int stores = members.Sum(m => m.GetFatBlocks().Count(b => b.HasInventory && b is MyTerminalBlock t && t.HasLocalPlayerAccess()));
+			if (stores == 0)
+			{
+				continue;
+			}
+			MyCubeGrid main = members.OrderByDescending(g => g.BlocksCount).First();
+			Vector3D at = main.PositionComp.WorldAABB.Center;
+			string joined = members.Count > 1 ? $" + {members.Count - 1} docked" : "";
+			found.Add(new KeyValuePair<double, Source>(Vector3D.DistanceSquared(Here, at), new Source
+			{
+				Kind = Source.Grid,
+				EntityId = main.EntityId,
+				Label = $"{main.DisplayName}{joined} ({stores} inventor{(stores == 1 ? "y" : "ies")}, {Distance(at)})"
+			}));
+		}
+		return found.OrderBy(f => f.Key).Select(f => f.Value).ToList();
+	}
+
+	/// <summary>The grid and everything docked or joined to it (connectors too).</summary>
+	public static List<MyCubeGrid> Logical(MyCubeGrid grid)
+	{
+		List<IMyCubeGrid> group = new List<IMyCubeGrid>();
+		MyAPIGateway.GridGroups.GetGroup(grid, GridLinkTypeEnum.Logical, group);
+		List<MyCubeGrid> grids = group.OfType<MyCubeGrid>().Where(g => !g.Closed).ToList();
+		if (!grids.Contains(grid))
+		{
+			grids.Add(grid);
+		}
+		return grids;
+	}
+
+	/// <summary>
+	/// What's in the inventories of these grids, in blocks you have access to, plus (with <paramref name="queues"/>)
+	/// what their assemblers have queued, counted as on its way. Like any grid's cargo, the inventories are only kept up
+	/// to date on your PC while you have one of them open in the terminal.
+	/// </summary>
+	public static void AddStock(List<MyCubeGrid> grids, bool queues, Dictionary<MyDefinitionId, double> have)
+	{
+		foreach (MyCubeGrid grid in grids)
+		{
+			foreach (MyCubeBlock block in grid.GetFatBlocks())
+			{
+				if (!block.HasInventory || !(block is MyTerminalBlock terminal) || !terminal.HasLocalPlayerAccess())
+				{
+					continue;
+				}
+				for (int i = 0; i < block.InventoryCount; i++)
+				{
+					AddInventory(block.GetInventory(i) as MyInventory, have);
+				}
+				if (queues && block is MyAssembler assembler && !assembler.DisassembleEnabled)
+				{
+					foreach (MyProductionBlock.QueueItem item in assembler.Queue)
+					{
+						if (item.Blueprint?.Results == null)
+						{
+							continue;
+						}
+						foreach (MyBlueprintDefinitionBase.Item result in item.Blueprint.Results)
+						{
+							have.TryGetValue(result.Id, out double old);
+							have[result.Id] = old + (double)item.Amount * (double)result.Amount;
+						}
+					}
+				}
+			}
+		}
+	}
+
 	/// <summary>The grid whose cargo counts for a projector or grid source.</summary>
 	public static MyCubeGrid CargoGrid(Source source)
 	{

@@ -50,6 +50,15 @@ internal class Bill
 	/// <summary>The grid whose cargo was taken off (with what's docked to it), or 0.</summary>
 	public long CargoGridId;
 
+	/// <summary>Every grid whose inventories were taken off (the source's cargo, the stock grid), so the Queue page doesn't take them off twice.</summary>
+	public HashSet<long> CountedGrids = new HashSet<long>();
+
+	/// <summary>Grids whose assemblers' queues were counted as stock, so the Queue page doesn't count them twice.</summary>
+	public HashSet<long> QueuedGrids = new HashSet<long>();
+
+	/// <summary>The "Minus stock on" grid's name, or empty.</summary>
+	public string StockName = "";
+
 	public float Assembler;
 
 	/// <summary>Refinery yield used for the ore, 1 = 100%.</summary>

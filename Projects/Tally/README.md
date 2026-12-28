@@ -16,6 +16,13 @@ Open it with `/tally`, from the Toolbox tab in the terminal (K or I; it lists ou
 
 **Minus what I carry** and **Minus the grid's cargo** take off what you have, down the chain: components you have aren't made, so their ingots aren't needed; ingots you have aren't refined, so their ore isn't needed. The server keeps your own inventory up to date on your PC, but a grid's inventories only while you have one open in the terminal, so open the grid's inventory first for current cargo numbers.
 
+**Minus stock on** takes off what's on another grid you pick (any grid with an inventory you have access to), for example your home base: tally a blueprint for the ship you'll build there, and the list and **Queue** only cover what the base is missing. It works with every source, blueprints too.
+
+- *With docked grids* (on by default): also counts what's docked or joined to it (connectors, rotors, pistons, hinges).
+- *Count its queues* (on by default): what its assemblers already have queued counts as on its way, so it isn't queued again.
+- Nothing counts twice: what *Minus the grid's cargo* already took off is left out, and the Queue page doesn't take that grid's stock or queues off again.
+- Its numbers are as of the last time one of its inventories was open in your terminal (the status line says so). Open it (K, Inventory) and tally again for current ones.
+
 ## The maths
 
 - **Components**: each block's components from its definition.
@@ -25,7 +32,7 @@ Open it with `/tally`, from the Toolbox tab in the terminal (K or I; it lists ou
 
 ## The window
 
-From the top: what to tally (Projector, Blueprint (F10) or My grid) and which one, a Find box with **Refresh list**, the *Still needed*, *Minus what I carry* and *Minus the grid's cargo* boxes, the refinery yield and the datapad to write to. Then the **Components**, **Ingots** and **Ore** tabs with **Copy** at the right, the table (sort by any column; ingots and ore are in kg) and a status line. Along the bottom: **Tally**, **Write datapad**, **Queue in assemblers** and **Help**.
+From the top: what to tally (Projector, Blueprint (F10) or My grid) and which one, a Find box with **Refresh list**, the *Still needed*, *Minus what I carry* and *Minus the grid's cargo* boxes, the refinery yield and the datapad to write to, then *Minus stock on* with its two boxes. Then the **Components**, **Ingots** and **Ore** tabs with **Copy** at the right, the table (sort by any column; ingots and ore are in kg) and a status line. Along the bottom: **Tally**, **Write datapad**, **Queue in assemblers** and **Help**.
 
 ## Datapad
 

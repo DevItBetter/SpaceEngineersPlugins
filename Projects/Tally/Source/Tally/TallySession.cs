@@ -55,6 +55,12 @@ public class TallySession : MySessionComponentBase
 
 		public bool Cargo = Settings.Cargo;
 
+		public long StockGridId = Settings.StockGrid;
+
+		public bool StockDocked = Settings.StockDocked;
+
+		public bool StockQueues = Settings.StockQueues;
+
 		public double YieldPercent = Settings.YieldPercent;
 	}
 
@@ -248,9 +254,35 @@ public class TallySession : MySessionComponentBase
 			Sources.AddCargo(cargo, have);
 			from.Add($"the cargo of {cargo.DisplayName} and what's docked to it");
 		}
+		HashSet<long> counted = new HashSet<long>(cargo == null ? new long[0] : Sources.Logical(cargo).Select(g => g.EntityId));
+		HashSet<long> queued = new HashSet<long>();
+		string stockName = "";
+		if (options.StockGridId != 0 && MyEntities.TryGetEntityById(options.StockGridId, out MyEntity found) && found is MyCubeGrid stock && !stock.Closed)
+		{
+			// Leave out what the source's own cargo already took off, so nothing counts twice.
+			List<MyCubeGrid> grids = (options.StockDocked ? Sources.Logical(stock) : new List<MyCubeGrid> { stock }).Where(g => !counted.Contains(g.EntityId)).ToList();
+			stockName = stock.DisplayName;
+			if (grids.Count > 0)
+			{
+				have = have ?? new Dictionary<MyDefinitionId, double>();
+				Sources.AddStock(grids, options.StockQueues, have);
+				foreach (MyCubeGrid grid in grids)
+				{
+					counted.Add(grid.EntityId);
+					if (options.StockQueues)
+					{
+						queued.Add(grid.EntityId);
+					}
+				}
+				from.Add($"the stock on {stock.DisplayName}{(options.StockDocked && grids.Count > 1 ? " and what's docked to it" : "")}{(options.StockQueues ? " (with its assemblers' queues)" : "")}");
+			}
+		}
 		Bill bill = Materials.Compute(count, have, string.Join(" and ", from), options.YieldPercent);
 		bill.SourceKey = source.Key;
 		bill.CargoGridId = cargo?.EntityId ?? 0;
+		bill.CountedGrids = counted;
+		bill.QueuedGrids = queued;
+		bill.StockName = stockName;
 		LastBill = bill;
 		Personality.Say("tallied", "blocks", bill.Blocks.ToString("N0"));
 		done(bill, null);
