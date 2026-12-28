@@ -199,7 +199,7 @@ internal static class Hud
 		}
 		int missing = survey.Count(RowKind.Missing);
 		int damaged = survey.Count(RowKind.Damaged);
-		int changed = survey.Count(RowKind.Changed);
+		int changed = Settings.ShowChanged ? survey.Count(RowKind.Changed) : 0;
 		List<(string, Color)> lines = new List<(string, Color)>();
 		if (missing + damaged + changed == 0)
 		{

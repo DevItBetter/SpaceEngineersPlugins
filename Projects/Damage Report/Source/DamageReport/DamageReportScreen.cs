@@ -162,15 +162,22 @@ public partial class DamageReportScreen : MyGuiScreenBase
 			FillRows();
 		};
 		Add(find, _mainControls);
-		MyGuiControlCheckbox paint = new MyGuiControlCheckbox(new Vector2(-0.40f, 0.375f), null, "Off: a block in the right place with another colour or skin counts as OK. On: it's listed under Changed.", Settings.CountPaint);
-		paint.IsCheckedChanged = box =>
+		MyGuiControlCombobox changedBox = new MyGuiControlCombobox(new Vector2(-0.415f, 0.375f), new Vector2(0.215f, 0.04f), originAlign: MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER);
+		changedBox.AddItem(0, "Changed: hidden", sort: false);
+		changedBox.AddItem(1, "Changed: blocks", sort: false);
+		changedBox.AddItem(2, "Changed: blocks + paint", sort: false);
+		changedBox.SelectItemByKey(!Settings.ShowChanged ? 0 : Settings.CountPaint ? 2 : 1, sendEvent: false);
+		changedBox.SetToolTip("Changed blocks: another block or variant in a planned spot, or the right block turned another way. Hidden: not listed, counted or highlighted (the parts list drops +Changed too). Blocks + paint: another colour or skin counts as changed as well.");
+		changedBox.ItemSelected += () =>
 		{
-			Settings.CountPaint = box.IsChecked;
+			long key = changedBox.GetSelectedKey();
+			Settings.ShowChanged = key != 0;
+			Settings.CountPaint = key == 2;
 			Settings.Save();
+			Hud.RefreshSoon();
 			StartSurvey();
 		};
-		Add(paint, _mainControls);
-		AddLabel(-0.375f, 0.375f, "Count paint changes", _mainControls, MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER);
+		Add(changedBox, _mainControls);
 		MyGuiControlCheckbox highlight = new MyGuiControlCheckbox(new Vector2(-0.17f, 0.375f), null, "Outlines the missing (red), damaged (yellow) and changed (blue) blocks in the world, through walls. Rechecked every ten seconds; a block drops out as soon as it's built or welded. Or /dr highlight in chat.", Settings.Highlight);
 		highlight.IsCheckedChanged = box =>
 		{
@@ -378,7 +385,7 @@ public partial class DamageReportScreen : MyGuiScreenBase
 		int missing = survey.Count(RowKind.Missing);
 		int damaged = survey.Count(RowKind.Damaged);
 		int changed = survey.Count(RowKind.Changed);
-		SetStatus($"{missing} missing, {damaged} damaged, {changed} changed, {survey.Count(RowKind.Ok)} OK, {survey.Count(RowKind.Extra)} not in the plan.");
+		SetStatus($"{missing} missing, {damaged} damaged, {(Settings.ShowChanged ? $"{changed} changed, " : "")}{survey.Count(RowKind.Ok)} OK, {survey.Count(RowKind.Extra)} not in the plan.");
 		if (missing + damaged == 0)
 		{
 			Personality.Say("all_clear", "grid", survey.Grid.DisplayName ?? "");
@@ -398,7 +405,15 @@ public partial class DamageReportScreen : MyGuiScreenBase
 		bool counted = _survey != null && _survey.Done && !_survey.Lost;
 		for (int i = 0; i < Kinds.Length; i++)
 		{
+			if (Kinds[i] == RowKind.Changed && !Settings.ShowChanged)
+			{
+				continue;
+			}
 			_kindBox.AddItem(i, counted ? $"{KindNames[i]} ({_survey.Count(Kinds[i])})" : KindNames[i], sort: false);
+		}
+		if (Kinds[s_kind] == RowKind.Changed && !Settings.ShowChanged)
+		{
+			s_kind = 0;
 		}
 		_kindBox.SelectItemByKey(s_kind, sendEvent: false);
 		_kindBox.ItemSelected += OnKindSelected;
@@ -424,6 +439,10 @@ public partial class DamageReportScreen : MyGuiScreenBase
 			return;
 		}
 		RowKind kind = Kinds[Math.Max(0, Math.Min(Kinds.Length - 1, s_kind))];
+		if (kind == RowKind.Changed && !Settings.ShowChanged)
+		{
+			return;
+		}
 		IEnumerable<Row> rows = _survey.Rows.Where(r => r.Kind == kind && ListSearch.Matches(_find, r.Name, r.CellText, r.Detail));
 		if (kind == RowKind.Ok || kind == RowKind.Extra)
 		{
@@ -465,10 +484,16 @@ public partial class DamageReportScreen : MyGuiScreenBase
 		{
 			return;
 		}
-		foreach (string key in _survey.Parts.Keys.Union(_survey.ChangedParts.Keys).OrderByDescending(k => _survey.Parts.TryGetValue(k, out int n) ? n : 0).ThenBy(k => k))
+		_parts.SetColumnName(2, new StringBuilder(Settings.ShowChanged ? "+Changed" : ""));
+		IEnumerable<string> keys = Settings.ShowChanged ? _survey.Parts.Keys.Union(_survey.ChangedParts.Keys) : _survey.Parts.Keys;
+		foreach (string key in keys.OrderByDescending(k => _survey.Parts.TryGetValue(k, out int n) ? n : 0).ThenBy(k => k))
 		{
 			_survey.Parts.TryGetValue(key, out int repair);
 			_survey.ChangedParts.TryGetValue(key, out int changed);
+			if (!Settings.ShowChanged)
+			{
+				changed = 0;
+			}
 			MyGuiControlTable.Row row = new MyGuiControlTable.Row();
 			string name = Survey.ComponentName(key);
 			row.AddCell(new MyGuiControlTable.Cell(name, null, name));

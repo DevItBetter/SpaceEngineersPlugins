@@ -15,6 +15,9 @@ internal static class Settings
 	/// <summary>List repainted blocks (other colour or skin) as changed. Off by default.</summary>
 	public static bool CountPaint;
 
+	/// <summary>List, count and highlight changed blocks. On by default.</summary>
+	public static bool ShowChanged = true;
+
 	public static Personality.Chattiness Chattiness = Personality.Chattiness.Normal;
 
 	public static string DisplayName = "";
@@ -53,6 +56,7 @@ internal static class Settings
 				}
 			}
 			CountPaint = values.TryGetValue("CountPaint", out string paint) ? paint == "1" : CountPaint;
+			ShowChanged = values.TryGetValue("ShowChanged", out string showChanged) ? showChanged != "0" : ShowChanged;
 			if (values.TryGetValue("Personality", out string level) && Enum.TryParse(level, true, out Personality.Chattiness parsed) && Enum.IsDefined(typeof(Personality.Chattiness), parsed))
 			{
 				Chattiness = parsed;
@@ -87,6 +91,7 @@ internal static class Settings
 		{
 			using TextWriter writer = PluginStorage.Write(FileName, typeof(Settings));
 			writer.WriteLine("CountPaint=" + (CountPaint ? "1" : "0"));
+			writer.WriteLine("ShowChanged=" + (ShowChanged ? "1" : "0"));
 			writer.WriteLine("Personality=" + Chattiness);
 			writer.WriteLine("DisplayName=" + DisplayName);
 			writer.WriteLine("Highlight=" + (Highlight ? "1" : "0"));

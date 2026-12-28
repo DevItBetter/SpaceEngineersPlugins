@@ -27,7 +27,7 @@ public partial class DamageReportScreen
 		"THE LISTS\n" +
 		"Missing: in the plan, but nothing is there.\n" +
 		"Damaged: the right block in the right place, but short of parts, below full integrity, or deformed.\n" +
-		"Changed: something else is there (another block or another variant of it), or the right block turned another way. Armor cubes look the same any way round, so their rotation doesn't count. With Count paint changes ticked, another colour or skin counts too.\n" +
+		"Changed: something else is there (another block or another variant of it), or the right block turned another way. Armor cubes look the same any way round, so their rotation doesn't count. With the Changed dropdown at the bottom left on blocks + paint, another colour or skin counts too; on hidden, changed blocks are left out of the lists, counts, parts, HUD and highlight.\n" +
 		"OK: as planned. Not in plan: blocks on the grid the plan doesn't have. OK and Not in plan show one line per block type.\n" +
 		"Positions are the grid's own block coordinates. Click a header to sort; Find keeps the rows with what you type.\n\n" +
 		"THE PARTS TOTAL\n" +

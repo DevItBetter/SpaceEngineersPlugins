@@ -113,6 +113,10 @@ internal static class Highlight
 				}
 				break;
 			default:
+				if (!Settings.ShowChanged)
+				{
+					continue;
+				}
 				color = ChangedColor;
 				if (block != null)
 				{
