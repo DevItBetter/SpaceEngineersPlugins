@@ -9,10 +9,10 @@ using VRage.Utils;
 namespace FireControl;
 
 /// <summary>
-/// "Stick as mouse" on foot: the flight stick's main axes are added to the mouse movement the game reads for looking
+/// "Stick as mouse": the flight stick's main axes are added to the mouse movement the game reads for looking
 /// around (MyVRageInput.GetMouseXForGamePlayF / GetMouseYForGamePlayF, which the game's look rotation is built from).
-/// Only while you're on foot (not seated, so it never adds to flying) and no window or chat is open. It moves your
-/// view exactly as the mouse would; nothing else.
+/// On foot it turns your view; seated (if allowed) it does what the mouse does there: turns the ship, or the view
+/// with free look. Never while a window or chat is open. Nothing beyond what moving the mouse would do.
 /// </summary>
 internal static class StickLook
 {
@@ -70,7 +70,9 @@ internal static class StickLook
 	/// <summary>Called every tick from the session: works out how far the stick turns the view this tick.</summary>
 	public static void Update()
 	{
-		if (!Settings.StickLook || !(MyAPIGateway.Session?.ControlledObject is IMyCharacter)
+		object controlled = MyAPIGateway.Session?.ControlledObject;
+		bool place = controlled is IMyCharacter || Settings.LookSeated && controlled is Sandbox.ModAPI.IMyShipController;
+		if (!Settings.StickLook || !place
 			|| MyAPIGateway.Gui.IsCursorVisible || MyAPIGateway.Gui.ChatEntryVisible
 			|| !StickInput.LookAxes(out float x, out float y))
 		{

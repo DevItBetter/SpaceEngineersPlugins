@@ -33,7 +33,7 @@ public class FireControlScreen : MyGuiScreenBase
 	public static bool IsOpen { get; private set; }
 
 	public FireControlScreen()
-		: base(new Vector2(0.5f, 0.5f), MyGuiConstants.SCREEN_BACKGROUND_COLOR, new Vector2(0.7f, 0.9f))
+		: base(new Vector2(0.5f, 0.5f), MyGuiConstants.SCREEN_BACKGROUND_COLOR, new Vector2(0.7f, 0.95f))
 	{
 		EnabledBackgroundFade = true;
 		m_closeOnEsc = true;
@@ -98,9 +98,9 @@ public class FireControlScreen : MyGuiScreenBase
 			Settings.StickLook = box.IsChecked;
 			Settings.Save();
 		};
-		look.SetToolTip("On foot, the flight stick turns your view like the mouse does. Never while seated, so flying is unchanged.");
+		look.SetToolTip("The flight stick does what moving the mouse does: on foot it turns your view, seated it turns the ship (or the view with free look).");
 		AddMain(look);
-		AddMain(new MyGuiControlLabel(new Vector2(-0.27f, lookRow), null, "Stick looks around on foot", null, 0.8f, "White", MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER));
+		AddMain(new MyGuiControlLabel(new Vector2(-0.27f, lookRow), null, "Stick looks around like the mouse", null, 0.8f, "White", MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER));
 		MyGuiControlSlider speed = new MyGuiControlSlider(new Vector2(0.0f, lookRow), 2f, 40f, 0.14f, Settings.LookSpeed, null, null, 0, 0.8f, 0f, "White", "How fast the stick turns your view at full tilt.", MyGuiControlSliderStyleEnum.Default, MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER);
 		speed.ValueChanged = s =>
 		{
@@ -117,19 +117,28 @@ public class FireControlScreen : MyGuiScreenBase
 		invert.SetToolTip("Off: push the stick forward to look down, as when flying. On: push forward to look up.");
 		AddMain(invert);
 		AddMain(new MyGuiControlLabel(new Vector2(0.21f, lookRow), null, "Invert up/down", null, 0.8f, "White", MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER));
+		MyGuiControlCheckbox seated = new MyGuiControlCheckbox(new Vector2(-0.31f, lookRow + 0.05f), null, null, Settings.LookSeated, MyGuiControlCheckboxStyleEnum.Default, MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER);
+		seated.IsCheckedChanged = box =>
+		{
+			Settings.LookSeated = box.IsChecked;
+			Settings.Save();
+		};
+		seated.SetToolTip("Seated in a cockpit or control seat, the stick turns the ship like the mouse (hold free look to turn the view instead). If the game's own joystick setup also turns the ship with the stick, both add up: switch one off.");
+		AddMain(seated);
+		AddMain(new MyGuiControlLabel(new Vector2(-0.27f, lookRow + 0.05f), null, "Also while seated (turns the ship)", null, 0.8f, "White", MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER));
 
-		_status = new MyGuiControlLabel(new Vector2(-0.31f, below + 0.1f), null, "", null, 0.75f, "Blue", MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER);
+		_status = new MyGuiControlLabel(new Vector2(-0.31f, below + 0.15f), null, "", null, 0.75f, "Blue", MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER);
 		AddMain(_status);
-		_selection = new MyGuiControlLabel(new Vector2(-0.31f, below + 0.14f), null, "", null, 0.75f, "Blue", MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER);
+		_selection = new MyGuiControlLabel(new Vector2(-0.31f, below + 0.19f), null, "", null, 0.75f, "Blue", MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER);
 		AddMain(_selection);
-		float row = below + 0.19f;
+		float row = below + 0.24f;
 		AddButton(-0.25f, row, 0.12f, "< Group", () => { Armory.NextGroup(-1); RefreshTexts(); }).SetToolTip("Previous weapon group, the same as the stick action.");
 		AddButton(-0.12f, row, 0.12f, "Group >", () => { Armory.NextGroup(1); RefreshTexts(); }).SetToolTip("Next weapon group, the same as the stick action.");
 		AddButton(0.06f, row, 0.2f, "Turret mode", CycleTurrets).SetToolTip("Switches the selected group's turrets: turret AI (they track and shoot on their own), crosshair (they aim where your crosshair points) or fixed (targeting off, they sit at rest and fire straight along it). The same as the stick action.");
 
 		// Help / Back share the bottom-right spot, like the other plugins. Esc closes the window.
-		AddButton(0.24f, 0.39f, 0.14f, "Help", () => SetHelp(true));
-		MyGuiControlMultilineText help = new MyGuiControlMultilineText(new Vector2(0f, -0.34f), new Vector2(0.62f, 0.68f), null, "Blue", 0.8f, MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_TOP, null, drawScrollbarV: true, drawScrollbarH: false, MyGuiDrawAlignEnum.HORISONTAL_CENTER_AND_VERTICAL_TOP)
+		AddButton(0.24f, 0.42f, 0.14f, "Help", () => SetHelp(true));
+		MyGuiControlMultilineText help = new MyGuiControlMultilineText(new Vector2(0f, -0.37f), new Vector2(0.62f, 0.74f), null, "Blue", 0.8f, MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_TOP, null, drawScrollbarV: true, drawScrollbarH: false, MyGuiDrawAlignEnum.HORISONTAL_CENTER_AND_VERTICAL_TOP)
 		{
 			OriginAlign = MyGuiDrawAlignEnum.HORISONTAL_CENTER_AND_VERTICAL_TOP,
 			Visible = false
@@ -137,7 +146,7 @@ public class FireControlScreen : MyGuiScreenBase
 		help.AppendText(HelpText);
 		Controls.Add(help);
 		_helpControls.Add(help);
-		MyGuiControlButton back = AddButton(0.24f, 0.39f, 0.14f, "Back", () => SetHelp(false));
+		MyGuiControlButton back = AddButton(0.24f, 0.42f, 0.14f, "Back", () => SetHelp(false));
 		back.Visible = false;
 		_mainControls.Remove(back);
 		_helpControls.Add(back);
@@ -269,7 +278,7 @@ public class FireControlScreen : MyGuiScreenBase
 		"- Fixed: their targeting (grids, projectiles, characters, meteors) is switched off, so after a few seconds they rest at their home position and Fire fires them along it. Home is relative to how the turret is mounted; turrets WeaponCore doesn't run have their target switches and idle rotation turned off and are turned straight out from their mount. WeaponCore weapons that need a target to fire won't fire in this mode unless you turn on their own Override switch in the terminal; Fire Control leaves that switch alone.\n" +
 		"Switching sends the same setting changes you would make by hand in the terminal, a few per tick. Fire Control remembers what each turret had and puts it back when the group goes back to Turret AI, so change turret settings by hand only in Turret AI mode. The HUD line shows the mode.\n\n" +
 		"STICK LOOK\n" +
-		"Tick Stick looks around on foot and the flight stick turns your view like the mouse, while you walk or use the jetpack. Never while seated, so flying is unchanged. The slider sets the speed; Invert up/down makes pushing forward look up. If the game's own joystick setup also moves you with the stick on foot, both happen; use free axes or switch one off.\n\n" +
+		"Tick Stick looks around like the mouse and the flight stick does what moving the mouse does: on foot it turns your view; with Also while seated it turns the ship from a cockpit (hold free look to turn the view instead). The slider sets the speed; Invert up/down makes pushing forward look up. If the game's own joystick setup also uses the stick, both add up: switch one off.\n\n" +
 		"HUD LINE\n" +
 		"While seated, a line at the bottom left of the screen (above the game's status panel) shows the group or gun selected and whether it's firing (red while firing). Turn it off here or with /fc hud; changes of selection still show for a moment. Move HUD line closes this window and lets you place it with the mouse; it hides with the game's HUD.\n\n" +
 		"WHAT IT DOES AND DOESN'T DO\n" +
