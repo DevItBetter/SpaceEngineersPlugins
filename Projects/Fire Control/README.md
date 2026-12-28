@@ -6,7 +6,7 @@ A client-side Pulsar plugin for Space Engineers that puts your ship's weapon gro
 - **Group or single gun**: fire the whole group, or pick one gun of it and fire that alone.
 - **Hold to fire**: fires while the button is held and stops when you let go. Changing the selection while holding moves the fire to the new pick. Guns on WeaponCore's *Mouse Control* or *AI Shoot* Shoot Mode are switched to *Key Toggle* while you hold Fire and back when you let go, so the mouse keeps working; the first shot waits for the server to confirm (about your ping).
 - **Turret modes** per group, for any turret: *Turret AI* (they track and shoot on their own, as you set them up), *Crosshair* (WeaponCore's Manual mode: they aim where your crosshair points, like forward guns) or *Fixed* (targeting off: they rest at their home position and fire along it).
-- **Stick look** (option): the flight stick does what moving the mouse does. On foot it turns your view; with *Also while seated* it turns the ship from a cockpit (free look turns the view). Speed and invert in the window. If the game's own joystick setup also uses the stick, both add up.
+- **Stick look** (option): the flight stick does what moving the mouse does. On foot it turns your view; with *Also while seated* it turns the ship from a cockpit (free look turns the view). *Twist rolls* makes twisting the stick roll, as Q and E do. Speed and invert in the window. If the game's own joystick setup also uses the stick, both add up.
 - **HUD line**: the selected group or gun and whether it's firing (red while firing). Bottom left by default, above the game's status panel; *Move HUD line* in the window places it with the mouse. Hidden with the game's HUD. Can be switched off; changes of selection still show for a moment.
 
 Fire Control never aims, picks targets or fires on its own; turrets aim the way WeaponCore aims them. It presses the same *Shoot On* / *Shoot Off* action a toolbar slot does, only while you hold the button, and no faster than the weapons allow.
@@ -44,7 +44,7 @@ Fire Control never aims, picks targets or fires on its own; turrets aim the way 
 | Fire | Each weapon's own *Shoot On* when you press, *Shoot Off* when you let go: the same request as clicking that weapon in a toolbar slot (on WeaponCore weapons, WeaponCore's own shoot request). The server and WeaponCore check access and the weapon's settings as for a click. |
 | Selecting groups and guns, HUD line | Nothing. Read from what your game already has. |
 | Fire on Mouse Control / AI Shoot guns | Per gun, each pull: *Shoot Mode* set to *Key Toggle*, *Shoot On*, then *Shoot Off* and *Shoot Mode* back on release (about four requests per gun). Modes not yet put back (a crash mid-burst) are put back the next time the gun is seen. |
-| Stick look | Nothing new: your view turns as with the mouse. |
+| Stick look | Nothing new: your view or ship turns and rolls as with the mouse and Q/E. |
 | Turret mode | The same setting changes as in the terminal: *Control Mode*, and the *Grids*, *Projectiles*, *Biologicals* and *Meteors* target switches, a few per tick, only for the selected group's turrets, only when you switch. Turrets WeaponCore doesn't run get their own target switches and idle rotation instead, and in *Fixed* one azimuth/elevation change. They are saved with the turrets like any setting change. |
 | Settings, window, chat commands | Nothing. Settings stay on your PC; nothing is written to your grids (no Custom Data, no names, no toolbar slots; turret modes change only the turret settings listed above). |
 
@@ -58,7 +58,7 @@ Fire Control never aims, picks targets or fires on its own; turrets aim the way 
 
 ## Patches
 
-One Harmony patch, only for stick look: postfixes on the game's `MyVRageInput.GetMouseXForGamePlayF` and `GetMouseYForGamePlayF` that add the stick's movement while stick look is on (on foot, and seated if allowed; zero otherwise). Removed when the plugin unloads.
+One Harmony patch, only for stick look: postfixes on the game's `MyVRageInput.GetMouseXForGamePlayF` and `GetMouseYForGamePlayF`, and on `MyInputExtensions.GetRoll` (what Q/E give), that add the stick's movement and twist while stick look is on (on foot, and seated if allowed; zero otherwise). Removed when the plugin unloads.
 
 ## Build
 

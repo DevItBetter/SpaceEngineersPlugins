@@ -28,7 +28,7 @@ internal static class Trigger
 
 	private const string ShootOff = "Shoot_Off";
 
-	private const string ShootMode = "Shoot Mode";
+	private const string ShootMode = "WC_Shoot Mode";
 
 	private const long KeyToggle = 2;
 

@@ -259,16 +259,16 @@ internal static class Armory
 			bool wc = IsWeaponCore(gun);
 			bool turret = Turrets.IsTracking(gun);
 			string mode = "no Shoot Mode";
-			if (gun.GetProperty("Shoot Mode") != null)
+			if (gun.GetProperty("WC_Shoot Mode") != null)
 			{
-				long m = gun.GetValue<long>("Shoot Mode");
+				long m = gun.GetValue<long>("WC_Shoot Mode");
 				mode = m >= 0 && m < modeNames.Length ? modeNames[m] : "mode " + m;
 			}
 			counts[mode] = counts.TryGetValue(mode, out int n) ? n + 1 : 1;
 			turrets += turret ? 1 : 0;
 			wcTurrets += turret && wc ? 1 : 0;
 			vanilla += wc ? 0 : 1;
-			long control = gun.GetProperty("ControlModes") != null ? gun.GetValue<long>("ControlModes") : -1;
+			long control = gun.GetProperty("WC_ControlModes") != null ? gun.GetValue<long>("WC_ControlModes") : -1;
 			VRage.Utils.MyLog.Default.WriteLineAndConsole($"[FireControl] check {group.Name}: '{gun.CustomName}' type={gun.BlockDefinition.TypeIdString}/{gun.BlockDefinition.SubtypeId} wc={wc} turret={turret} shootMode={mode} control={control} working={gun.IsWorking}");
 		}
 		string modes = string.Join(", ", counts.Select(kv => kv.Value + " " + kv.Key));

@@ -123,6 +123,9 @@ internal static class StickInput
 		public float X;
 
 		public float Y;
+
+		/// <summary>Stick twist, -1 to 1 (positive: twisted right).</summary>
+		public float Twist;
 #if !LINUX
 		public Joystick Stick;
 #endif
@@ -304,7 +307,7 @@ internal static class StickInput
 	/// The main X/Y axes of the flight stick: the first device with "stick" in its name that isn't a throttle, else the
 	/// first that isn't a throttle. False when there is none.
 	/// </summary>
-	public static bool LookAxes(out float x, out float y)
+	public static bool LookAxes(out float x, out float y, out float twist)
 	{
 		Device pick = null;
 		foreach (Device d in s_devices)
@@ -323,6 +326,7 @@ internal static class StickInput
 		}
 		x = pick?.X ?? 0f;
 		y = pick?.Y ?? 0f;
+		twist = pick?.Twist ?? 0f;
 		return pick != null;
 	}
 
@@ -377,6 +381,7 @@ internal static class StickInput
 			}
 			d.X = state.X / (float)AxisRange;
 			d.Y = state.Y / (float)AxisRange;
+			d.Twist = state.RotationZ / (float)AxisRange;
 			int[] povs = state.PointOfViewControllers;
 			for (int h = 0; h < d.Hats && h < povs.Length; h++)
 			{
@@ -397,6 +402,7 @@ internal static class StickInput
 		d.Now[MaxButtons + 3] = input.IsJoystickButtonPressed(MyJoystickButtonsEnum.JDLeft, slot);
 		d.X = input.GetJoystickAxisStateForGameplay(MyJoystickAxesEnum.Xpos, slot) - input.GetJoystickAxisStateForGameplay(MyJoystickAxesEnum.Xneg, slot);
 		d.Y = input.GetJoystickAxisStateForGameplay(MyJoystickAxesEnum.Ypos, slot) - input.GetJoystickAxisStateForGameplay(MyJoystickAxesEnum.Yneg, slot);
+		d.Twist = input.GetJoystickAxisStateForGameplay(MyJoystickAxesEnum.RotationZpos, slot) - input.GetJoystickAxisStateForGameplay(MyJoystickAxesEnum.RotationZneg, slot);
 	}
 
 	/// <summary>A hat reads -1 (or 65535) when centred, else hundredths of a degree clockwise from up. Diagonals count as both directions.</summary>

@@ -43,6 +43,9 @@ internal static class Settings
 	/// <summary>Stick look also while seated: the stick then turns the ship (or the view, with free look) as the mouse does.</summary>
 	public static bool LookSeated = true;
 
+	/// <summary>Stick look: twisting the stick rolls, as Q and E do.</summary>
+	public static bool LookRoll = true;
+
 	/// <summary>Top-left corner of the HUD line in GUI coordinates (0-1 is the 4:3 middle of the screen; wide screens reach past it). Default: bottom left, above the game's status panel.</summary>
 	public static float HudX = 0.02f;
 
@@ -131,6 +134,10 @@ internal static class Settings
 			{
 				LookSeated = seated;
 			}
+			if (values.TryGetValue("LookRoll", out string lr) && bool.TryParse(lr, out bool roll))
+			{
+				LookRoll = roll;
+			}
 			if (values.TryGetValue("LookInvert", out string li) && bool.TryParse(li, out bool inv))
 			{
 				LookInvert = inv;
@@ -169,6 +176,7 @@ internal static class Settings
 				writer.WriteLine("LookSpeed=" + LookSpeed.ToString(System.Globalization.CultureInfo.InvariantCulture));
 				writer.WriteLine("LookInvert=" + LookInvert);
 				writer.WriteLine("LookSeated=" + LookSeated);
+				writer.WriteLine("LookRoll=" + LookRoll);
 				writer.WriteLine("HudX=" + HudX.ToString(System.Globalization.CultureInfo.InvariantCulture));
 				writer.WriteLine("HudY=" + HudY.ToString(System.Globalization.CultureInfo.InvariantCulture));
 			}

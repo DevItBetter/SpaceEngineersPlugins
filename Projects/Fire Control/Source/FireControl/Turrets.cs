@@ -33,7 +33,7 @@ internal enum TurretMode
 /// </summary>
 internal static class Turrets
 {
-	private const string ControlModes = "ControlModes";
+	private const string ControlModes = "WC_ControlModes";
 
 	private const long ControlAuto = 0;
 
@@ -41,7 +41,7 @@ internal static class Turrets
 
 	private const int ChangesPerTick = 4;
 
-	private static readonly string[] TargetSwitches = { "Grids", "Projectiles", "Biologicals", "Meteors" };
+	private static readonly string[] TargetSwitches = { "WC_Grids", "WC_Projectiles", "WC_Biologicals", "WC_Meteors" };
 
 	/// <summary>The target switches of a turret WeaponCore doesn't run, and its idle rotation.</summary>
 	private static readonly string[] VanillaSwitches = { "TargetMeteors", "TargetMissiles", "TargetSmallShips", "TargetLargeShips", "TargetCharacters", "TargetStations", "EnableIdleRotation" };
