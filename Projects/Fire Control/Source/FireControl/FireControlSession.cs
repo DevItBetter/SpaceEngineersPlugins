@@ -1,0 +1,250 @@
+using System;
+using Sandbox.Graphics.GUI;
+using Sandbox.ModAPI;
+using TimShared;
+using VRage.Game.Components;
+using VRage.Game.ModAPI;
+using VRage.Input;
+using VRage.Utils;
+
+namespace FireControl;
+
+/// <summary>
+/// Reads the bound joystick buttons every tick while you're seated in a cockpit or control seat, and acts on them:
+/// select the next/previous weapon group or gun, hold to fire, switch between the whole group and one gun. Also
+/// keeps the HUD line up to date. Client only; firing goes through the weapons' own toolbar actions.
+/// </summary>
+[MySessionComponentDescriptor(MyUpdateOrder.AfterSimulation)]
+public class FireControlSession : MySessionComponentBase
+{
+	private const int RefreshTicks = 120;
+
+	private const int HudTicks = 10;
+
+	private static readonly string[] ChatCommands = { "/fc" };
+
+	private bool _started;
+
+	private int _tick;
+
+	private IMyHudNotification _hud;
+
+	private string _flash;
+
+	private int _flashUntil;
+
+	/// <summary>Set by the window while it waits for a button to bind; input then goes to the window only.</summary>
+	public static bool Capturing;
+
+	public override void BeforeStart()
+	{
+		try
+		{
+			if (MyAPIGateway.Utilities.IsDedicated)
+			{
+				return;
+			}
+			Settings.Load();
+			MyAPIGateway.Utilities.MessageEntered += OnMessageEntered;
+			PluginSwitcher.Register(Plugin.Name, OpenMenu, ToolboxStatus);
+			_started = true;
+		}
+		catch (Exception ex)
+		{
+			MyLog.Default.WriteLineAndConsole($"[FireControl] BeforeStart failed: {ex}");
+		}
+	}
+
+	protected override void UnloadData()
+	{
+		try
+		{
+			Armory.Clear();
+			MyAPIGateway.Utilities.MessageEntered -= OnMessageEntered;
+			PluginSwitcher.Unregister();
+			_hud?.Hide();
+			_hud = null;
+		}
+		catch (Exception ex)
+		{
+			MyLog.Default.WriteLineAndConsole($"[FireControl] Unload: {ex}");
+		}
+		_started = false;
+		Capturing = false;
+	}
+
+	public override void UpdateAfterSimulation()
+	{
+		if (!_started)
+		{
+			return;
+		}
+		try
+		{
+			Update();
+		}
+		catch (Exception ex)
+		{
+			// One bad tick must not take the game down; stop firing so nothing is left shooting.
+			MyLog.Default.WriteLineAndConsole($"[FireControl] Update: {ex}");
+			Armory.StopFire();
+		}
+	}
+
+	private void Update()
+	{
+		_tick++;
+		IMyShipController seat = MyAPIGateway.Session?.ControlledObject as IMyShipController;
+		if (seat != Armory.Seat)
+		{
+			Armory.StopFire();
+			Armory.Refresh(seat);
+		}
+		else if (seat != null && _tick % RefreshTicks == 0)
+		{
+			Armory.Refresh(seat);
+		}
+		if (seat == null)
+		{
+			_hud?.Hide();
+			return;
+		}
+
+		VRage.ModAPI.IMyInput input = MyAPIGateway.Input;
+		// While a window or chat is open, or the window is waiting for a button, the stick does nothing here, and
+		// held fire stops.
+		bool blocked = Capturing || MyAPIGateway.Gui.IsCursorVisible || MyAPIGateway.Gui.ChatEntryVisible;
+		if (blocked)
+		{
+			Armory.StopFire();
+		}
+		else
+		{
+			if (Pressed(input, StickAction.NextGroup))
+			{
+				Armory.NextGroup(1);
+				Flash();
+			}
+			if (Pressed(input, StickAction.PreviousGroup))
+			{
+				Armory.NextGroup(-1);
+				Flash();
+			}
+			if (Pressed(input, StickAction.NextGun))
+			{
+				Armory.NextGun(1);
+				Flash();
+			}
+			if (Pressed(input, StickAction.PreviousGun))
+			{
+				Armory.NextGun(-1);
+				Flash();
+			}
+			if (Pressed(input, StickAction.GroupOrSingle))
+			{
+				Armory.ToggleSingle();
+				Flash();
+			}
+			Armory.SetFire(Held(input, StickAction.Fire));
+		}
+
+		if (_tick % HudTicks == 0)
+		{
+			UpdateHud();
+		}
+	}
+
+	private static bool Pressed(VRage.ModAPI.IMyInput input, StickAction action)
+	{
+		StickButton b = Settings.Get(action);
+		return b.IsSet && input.IsJoystickButtonNewPressed(b.Button, b.Device);
+	}
+
+	private static bool Held(VRage.ModAPI.IMyInput input, StickAction action)
+	{
+		StickButton b = Settings.Get(action);
+		return b.IsSet && input.IsJoystickButtonPressed(b.Button, b.Device);
+	}
+
+	/// <summary>With the HUD line off, a change of selection still shows for a moment.</summary>
+	private void Flash()
+	{
+		_flash = Armory.Status();
+		_flashUntil = _tick + 120;
+		UpdateHud();
+	}
+
+	private void UpdateHud()
+	{
+		bool show = Armory.Groups.Count > 0 && (Settings.Hud || _tick < _flashUntil);
+		if (!show)
+		{
+			_hud?.Hide();
+			return;
+		}
+		if (_hud == null)
+		{
+			_hud = MyAPIGateway.Utilities.CreateNotification("", 300, "White");
+		}
+		_hud.Text = Settings.Hud ? Armory.Status() : _flash;
+		_hud.Font = Armory.Firing ? "Red" : "White";
+		// Shown again every few ticks with a short life, so it stays while seated and goes soon after.
+		_hud.AliveTime = 300;
+		_hud.Show();
+	}
+
+	private static string ToolboxStatus()
+	{
+		int bound = 0;
+		foreach (StickAction action in Settings.Actions)
+		{
+			if (Settings.Get(action).IsSet)
+			{
+				bound++;
+			}
+		}
+		return bound == 0 ? "No buttons bound" : $"{bound} of {Settings.Actions.Length} buttons bound";
+	}
+
+	private void OnMessageEntered(string messageText, ref bool sendToOthers)
+	{
+		string[] words = (messageText ?? "").Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+		if (words.Length == 0 || Array.FindIndex(ChatCommands, c => c.Equals(words[0], StringComparison.OrdinalIgnoreCase)) < 0)
+		{
+			return;
+		}
+		sendToOthers = false;
+		string word = words.Length > 1 ? words[1].ToLowerInvariant() : "";
+		switch (word)
+		{
+		case "":
+			OpenMenu();
+			break;
+		case "hud":
+			Settings.Hud = !Settings.Hud;
+			Settings.Save();
+			MyAPIGateway.Utilities.ShowMessage(Plugin.Name, "HUD line " + (Settings.Hud ? "on." : "off."));
+			break;
+		default:
+			MyAPIGateway.Utilities.ShowMessage(Plugin.Name, "Commands: /fc (window), /fc hud (HUD line on/off).");
+			break;
+		}
+	}
+
+	private static void OpenMenu()
+	{
+		if (MyAPIGateway.Session?.Player == null)
+		{
+			return;
+		}
+		try
+		{
+			MyGuiSandbox.AddScreen(new FireControlScreen());
+		}
+		catch (Exception ex)
+		{
+			MyAPIGateway.Utilities.ShowMessage(Plugin.Name, "Could not open the window: " + ex.Message);
+			MyLog.Default.WriteLineAndConsole($"[FireControl] {ex}");
+		}
+	}
+}

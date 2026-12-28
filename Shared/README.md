@@ -26,6 +26,7 @@ The plugins talk over a private mod message channel (`0x54494D5F53574954`, "TIM_
 | Doorman | Doorman | Main window (doors, delays) |
 | Drill Sergeant | Drill Sergeant | Main window (rigs, setup) |
 | Fat Albert | Fat Albert | Main window |
+| Fire Control | Fire Control | Main window (stick bindings, HUD switch) |
 | Hush | Hush | Main window (blocks, types) |
 | OreScout | OreScout | Marker library |
 | Quiet Skies | Quiet Skies | Main window (signal marker filter) |
