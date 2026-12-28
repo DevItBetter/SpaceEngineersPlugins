@@ -19,7 +19,7 @@ internal static class Settings
 
 	public static string DisplayName = "";
 
-	/// <summary>The HUD overlay on or off, its hotkey and its top-left corner in screen coordinates (0 to 1).</summary>
+	/// <summary>The HUD overlay on or off, its hotkey and its top-left corner in GUI coordinates (0-1 is the 4:3 middle of the screen; wide screens reach past it).</summary>
 	public static bool Hud;
 
 	public static string HudKey = "Ctrl+Alt+D";
@@ -74,7 +74,7 @@ internal static class Settings
 
 	private static float Coordinate(Dictionary<string, string> values, string key, float fallback)
 	{
-		return values.TryGetValue(key, out string text) && float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float value) ? Math.Max(0f, Math.Min(0.95f, value)) : fallback;
+		return values.TryGetValue(key, out string text) && float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float value) ? Math.Max(-0.5f, Math.Min(1.5f, value)) : fallback;
 	}
 
 	public static void Save()

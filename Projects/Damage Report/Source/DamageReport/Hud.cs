@@ -320,6 +320,26 @@ internal static class Hud
 			SetLines(("Damage Report: checking...", MutedColor));
 		}
 
+		/// <summary>Width of the widest line and height down to the last line with text.</summary>
+		public Vector2 TextSize
+		{
+			get
+			{
+				Vector2 size = Vector2.Zero;
+				for (int i = 0; i < _lines.Length; i++)
+				{
+					if (string.IsNullOrEmpty(_lines[i].Text))
+					{
+						continue;
+					}
+					Vector2 line = _lines[i].GetTextSize();
+					size.X = Math.Max(size.X, line.X);
+					size.Y = i * LineHeight + line.Y;
+				}
+				return size;
+			}
+		}
+
 		public void MoveTo(Vector2 topLeft)
 		{
 			for (int i = 0; i < _lines.Length; i++)
@@ -393,7 +413,12 @@ internal static class Hud
 		{
 			base.HandleInput(receivedFocusInThisUpdate);
 			Vector2 mouse = MyGuiManager.MouseCursorPosition;
-			Vector2 topLeft = new Vector2(MathHelper.Clamp(mouse.X, 0f, 0.95f), MathHelper.Clamp(mouse.Y, 0f, 0.95f));
+			// GUI coordinates run 0-1 over a 4:3 area in the middle of the screen; on a wide screen the edges are past 0 and 1.
+			Rectangle full = MyGuiManager.GetFullscreenRectangle();
+			Vector2 min = MyGuiManager.GetNormalizedCoordinateFromScreenCoordinate(new Vector2(full.Left, full.Top));
+			Vector2 max = MyGuiManager.GetNormalizedCoordinateFromScreenCoordinate(new Vector2(full.Right, full.Bottom));
+			Vector2 size = _hud?.TextSize ?? Vector2.Zero;
+			Vector2 topLeft = new Vector2(MathHelper.Clamp(mouse.X, min.X, Math.Max(min.X, max.X - size.X)), MathHelper.Clamp(mouse.Y, min.Y, Math.Max(min.Y, max.Y - size.Y)));
 			_hud?.MoveTo(topLeft);
 			if (receivedFocusInThisUpdate)
 			{
