@@ -361,7 +361,9 @@ internal static class Personality
 		["Doorman"] = new Color(200, 60, 90),
 		["Tripwire"] = new Color(176, 196, 222),
 		["Tally"] = new Color(170, 110, 160),
-		["Hush"] = new Color(190, 170, 230)
+		["Hush"] = new Color(190, 170, 230),
+		["Surveyor"] = new Color(175, 238, 238),
+		["Shipwright"] = new Color(100, 149, 237)
 	};
 
 	/// <summary>

@@ -57,13 +57,15 @@ public partial class TallyScreen : MyGuiScreenBase
 
 	private const float Row1 = -0.345f;
 
-	private const float Row2 = -0.285f;
+	private const float Row2 = -0.29f;
 
-	private const float Row3 = -0.225f;
+	private const float Row3 = -0.235f;
 
-	private const float Row4 = -0.165f;
+	private const float Row4 = -0.18f;
 
-	private const float TabsY = -0.1f;
+	private const float Row5 = -0.125f;
+
+	private const float TabsY = -0.065f;
 
 	private const float ButtonsY = 0.4f;
 
@@ -90,6 +92,14 @@ public partial class TallyScreen : MyGuiScreenBase
 	private MyGuiControlTextbox _yield;
 
 	private MyGuiControlCombobox _pad;
+
+	private MyGuiControlCombobox _stock;
+
+	private MyGuiControlCheckbox _stockDocked;
+
+	private MyGuiControlCheckbox _stockQueues;
+
+	private List<Source> _stockGrids = new List<Source>();
 
 	private readonly Dictionary<Tab, MyGuiControlButton> _tabs = new Dictionary<Tab, MyGuiControlButton>();
 
@@ -181,7 +191,11 @@ public partial class TallyScreen : MyGuiScreenBase
 				FillSources();
 			}
 		};
-		AddButton(Column2 + ButtonWidth / 2f, Row2, "Refresh list", FillSources, page).SetToolTip("Looks again for projectors, blueprints and grids.");
+		AddButton(Column2 + ButtonWidth / 2f, Row2, "Refresh list", () =>
+		{
+			FillSources();
+			FillStock();
+		}, page).SetToolTip("Looks again for projectors, blueprints and grids, and for grids to take stock off.");
 
 		_stillNeeded = AddCheckbox(FieldX, Row3, "Still needed", "Projector: only what isn't built yet, plus what half-built blocks lack. Grid: what unfinished or damaged blocks lack. Off: the full cost. Blueprints are always the full cost.", Settings.StillNeeded, page);
 		_carried = AddCheckbox(Column2, Row3, "Minus what I carry", "Takes off what's in your own inventory: components you carry aren't made, so their ingots and ore aren't needed either.", Settings.Carried, page);
@@ -204,6 +218,28 @@ public partial class TallyScreen : MyGuiScreenBase
 		page.Add(AddControl(new MyGuiControlLabel(new Vector2(Column2 - 0.01f, Row4), null, "Datapad:", null, 0.8f, "Blue", MyGuiDrawAlignEnum.HORISONTAL_RIGHT_AND_VERTICAL_CENTER)));
 		_pad = AddCombo(Column2, Row4, Right - Column2, "Which datapad in your inventory gets the list. Auto uses an empty one, or the ones already holding this list. Tally can't make datapads.", page);
 
+		RightLabel(Row5, "Minus stock on:", page);
+		_stock = AddCombo(FieldX, Row5, 0.33f, "Another grid whose stock counts as what you have, e.g. your home base: the list and Queue then only cover what it's missing. Works with every source, blueprints too. Its inventories are only up to date on your PC while you have one of them open in the terminal, so open it first for current numbers.", page);
+		_stock.ItemSelected += () =>
+		{
+			if (!_filling)
+			{
+				OptionsChanged();
+			}
+		};
+		_stockDocked = AddCheckbox(0.06f, Row5, "With docked grids", "Counts what's docked or joined to that grid too (connectors, rotors, pistons, hinges).", Settings.StockDocked, page);
+		_stockDocked.IsCheckedChanged += _ =>
+		{
+			if (!_filling)
+			{
+				Settings.StockDocked = _stockDocked.IsChecked;
+				FillStock();
+				OptionsChanged();
+			}
+		};
+		_stockQueues = AddCheckbox(0.25f, Row5, "Count its queues", "What that grid's assemblers already have queued counts as on its way, so it isn't queued again.", Settings.StockQueues, page);
+		_stockQueues.IsCheckedChanged += _ => OptionsChanged();
+
 		float x = Slot1;
 		foreach (Tab tab in Enum.GetValues(typeof(Tab)))
 		{
@@ -218,7 +254,7 @@ public partial class TallyScreen : MyGuiScreenBase
 			Size = new Vector2(0.84f, 0.4f),
 			OriginAlign = MyGuiDrawAlignEnum.HORISONTAL_CENTER_AND_VERTICAL_TOP,
 			ColumnsCount = 4,
-			VisibleRowsCount = 9
+			VisibleRowsCount = 8
 		};
 		_table.SetCustomColumnWidths(new float[] { 0.46f, 0.18f, 0.18f, 0.18f });
 		_table.SetColumnName(0, new StringBuilder("Item"));
@@ -306,6 +342,36 @@ public partial class TallyScreen : MyGuiScreenBase
 		_pad.SelectItemByKey(selected > 0 && pads.Any(p => p.ItemId == selected) ? selected : 0);
 	}
 
+	/// <summary>Refills the "Minus stock on" list, keeping the saved pick if it's still there.</summary>
+	private void FillStock()
+	{
+		_filling = true;
+		try
+		{
+			_stockGrids = Sources.StockGrids(_stockDocked.IsChecked);
+			_stock.ClearItems();
+			_stock.AddItem(-1, "(none)");
+			for (int i = 0; i < _stockGrids.Count && i < 100; i++)
+			{
+				string label = _stockGrids[i].Label;
+				_stock.AddItem(i, label.Length > 45 ? label.Substring(0, 45) + "..." : label);
+			}
+			long saved = Settings.StockGrid;
+			int index = saved == 0 ? -1 : _stockGrids.FindIndex(s => s.EntityId == saved || (_stockDocked.IsChecked && Assemblers.SameCargo(s.EntityId, saved)));
+			_stock.SelectItemByKey(index < 100 ? index : -1);
+		}
+		finally
+		{
+			_filling = false;
+		}
+	}
+
+	private long SelectedStock()
+	{
+		long key = _stock?.GetSelectedKey() ?? -1;
+		return key >= 0 && key < _stockGrids.Count ? _stockGrids[(int)key].EntityId : 0;
+	}
+
 	/// <summary>The yield box: empty is 0 (this world's best refinery), else a percentage above 0 and up to 1000.</summary>
 	private bool TryYield(out double percent)
 	{
@@ -323,6 +389,9 @@ public partial class TallyScreen : MyGuiScreenBase
 		Settings.StillNeeded = _stillNeeded.IsChecked;
 		Settings.Carried = _carried.IsChecked;
 		Settings.Cargo = _cargo.IsChecked;
+		Settings.StockGrid = SelectedStock();
+		Settings.StockDocked = _stockDocked.IsChecked;
+		Settings.StockQueues = _stockQueues.IsChecked;
 		if (TryYield(out double yield))
 		{
 			Settings.YieldPercent = yield;
@@ -393,6 +462,10 @@ public partial class TallyScreen : MyGuiScreenBase
 		if (_bill.Subtracted)
 		{
 			text += $" Have: what's in {_bill.HaveFrom}.";
+		}
+		if (_bill.StockName.Length > 0)
+		{
+			text += $" {_bill.StockName}'s numbers are as of the last time one of its inventories was open in your terminal: open it (K, Inventory) and tally again for current ones.";
 		}
 		if (_bill.NoRecipe.Count > 0)
 		{
@@ -504,6 +577,7 @@ public partial class TallyScreen : MyGuiScreenBase
 			{
 				FillSources();
 				FillPads();
+				FillStock();
 				ShowBill();
 			}
 			catch (Exception ex)

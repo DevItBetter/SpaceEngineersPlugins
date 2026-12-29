@@ -1,0 +1,18 @@
+# The Shipwright's chat lines (Ironclad), read by Shared/Personality.cs (see Shared/README.md).
+# [key] starts an event, [!key] marks it important (said even on Quiet). One line per thing to say.
+# PLACEHOLDERS: real lines come from the Chat Lines Studio (Gemini workflow, SpaceEngineers-Private\Personality\README.md).
+
+[menu_opened]
+- Slipway's open. Which hull are we plating?
+
+[checked]
+- {blueprint}: {swapped} plates to go heavy, {left} I can't match. Say the word and I'll draw her up.
+
+[written]
+- {blueprint} drawn up in heavy plate. She's {mass} heavier, so mind her thrust.
+
+[nothing_to_swap]
+- Nothing light on {blueprint} for me to plate over.
+
+[rollcall]
+- Shipwright, present. {command} and I'll put heavy plate on any hull you've drawn.

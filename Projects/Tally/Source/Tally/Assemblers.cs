@@ -228,7 +228,7 @@ internal static class Assemblers
 				continue;
 			}
 			cargo.TryGetValue(line.Id, out double inCargo);
-			double onTheWay = countQueued ? Queued(plan.Assemblers, line.Id, !minusCargo) : 0.0;
+			double onTheWay = countQueued ? Queued(plan.Assemblers, line.Id, !minusCargo, bill) : 0.0;
 			need -= inCargo + onTheWay;
 			if (need <= 1e-6)
 			{
@@ -287,19 +287,22 @@ internal static class Assemblers
 	}
 
 	/// <summary>How many of the component the assemblers have queued, and (with <paramref name="output"/>) finished in their output.</summary>
-	private static double Queued(List<MyAssembler> assemblers, MyDefinitionId component, bool output)
+	private static double Queued(List<MyAssembler> assemblers, MyDefinitionId component, bool output, Bill bill)
 	{
 		double total = 0.0;
 		foreach (MyAssembler assembler in assemblers)
 		{
-			foreach (MyProductionBlock.QueueItem item in assembler.Queue)
+			// The tally already counted this grid's queues (Minus stock on) or its inventories, output included.
+			bool queuesCounted = bill.QueuedGrids.Contains(assembler.CubeGrid.EntityId);
+			bool outputCounted = bill.CountedGrids.Contains(assembler.CubeGrid.EntityId);
+			foreach (MyProductionBlock.QueueItem item in queuesCounted ? new List<MyProductionBlock.QueueItem>() : assembler.Queue)
 			{
 				if (item.Blueprint?.Results != null && item.Blueprint.Results.Length == 1 && item.Blueprint.Results[0].Id == component)
 				{
 					total += (double)item.Amount * (double)item.Blueprint.Results[0].Amount;
 				}
 			}
-			if (output && ((IMyAssembler)assembler).OutputInventory is IMyInventory inventory)
+			if (output && !outputCounted && ((IMyAssembler)assembler).OutputInventory is IMyInventory inventory)
 			{
 				total += (double)inventory.GetItemAmount(component);
 			}

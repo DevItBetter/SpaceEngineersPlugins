@@ -25,6 +25,15 @@ internal static class Settings
 
 	public static bool Cargo;
 
+	/// <summary>"Minus stock on": the grid whose stock is taken off (e.g. your home base), 0 for none.</summary>
+	public static long StockGrid;
+
+	/// <summary>Count what's docked or joined to the stock grid too.</summary>
+	public static bool StockDocked = true;
+
+	/// <summary>Count what the stock grid's assemblers have queued as on its way.</summary>
+	public static bool StockQueues = true;
+
 	/// <summary>Refinery yield in percent typed in the window; 0 = this world's best refinery without modules.</summary>
 	public static double YieldPercent;
 
@@ -54,6 +63,9 @@ internal static class Settings
 		StillNeeded = Get("StillNeeded") != "no";
 		Carried = Get("Carried") == "yes";
 		Cargo = Get("Cargo") == "yes";
+		long.TryParse(Get("StockGrid") ?? "0", NumberStyles.Integer, CultureInfo.InvariantCulture, out StockGrid);
+		StockDocked = Get("StockDocked") != "no";
+		StockQueues = Get("StockQueues") != "no";
 		double.TryParse(Get("YieldPercent") ?? "0", NumberStyles.Float, CultureInfo.InvariantCulture, out YieldPercent);
 		YieldPercent = YieldPercent > 0 && YieldPercent <= 1000 ? YieldPercent : 0;
 		QueueTarget = Get("QueueTarget") ?? "";
@@ -72,6 +84,9 @@ internal static class Settings
 			["StillNeeded"] = StillNeeded ? "yes" : "no",
 			["Carried"] = Carried ? "yes" : "no",
 			["Cargo"] = Cargo ? "yes" : "no",
+			["StockGrid"] = StockGrid.ToString(CultureInfo.InvariantCulture),
+			["StockDocked"] = StockDocked ? "yes" : "no",
+			["StockQueues"] = StockQueues ? "yes" : "no",
 			["YieldPercent"] = YieldPercent.ToString(CultureInfo.InvariantCulture),
 			["QueueTarget"] = QueueTarget ?? "",
 			["QueueCountQueued"] = QueueCountQueued ? "yes" : "no",

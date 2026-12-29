@@ -225,7 +225,7 @@ public partial class TallyScreen
 			_plan.AppendText("Pick an assembler or a group. Only assemblers you have access to are listed; Refresh list looks again.");
 			return;
 		}
-		bool cargoTaken = Assemblers.SameCargo(_bill.CargoGridId, target.GridId);
+		bool cargoTaken = Assemblers.SameCargo(_bill.CargoGridId, target.GridId) || _bill.CountedGrids.Contains(target.GridId);
 		_minusCargo.Enabled = !cargoTaken;
 		try
 		{

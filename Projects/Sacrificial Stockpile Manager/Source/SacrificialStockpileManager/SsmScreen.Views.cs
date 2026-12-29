@@ -106,12 +106,12 @@ public partial class SsmScreen
 		case View.Weapons:
 			return new List<Column>
 			{
-				new Column { Name = "Ammo", Width = 0.19f },
-				new Column { Name = "Weapons", Width = 0.25f },
+				new Column { Name = "Ammo", Width = 0.21f },
+				new Column { Name = "Weapons", Width = 0.3f },
 				new Column { Name = "On grid", Width = 0.09f, RightAligned = true },
-				new Column { Name = "Per weapon", Width = 0.1f, RightAligned = true },
-				new Column { Name = "Quota / max", Width = 0.12f, RightAligned = true },
-				new Column { Name = "Notes", Width = 0.25f }
+				new Column { Name = "Per weapon", Width = 0.11f, RightAligned = true },
+				new Column { Name = "Quota / max", Width = 0.11f, RightAligned = true },
+				new Column { Name = "Notes", Width = 0.18f }
 			};
 		case View.Unload:
 			return new List<Column>

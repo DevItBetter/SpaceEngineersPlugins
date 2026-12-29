@@ -78,7 +78,7 @@ public partial class SsmScreen : MyGuiScreenBase
 	private const int RefreshFrames = 30;
 
 	/// <summary>Cells with more characters than this get a tooltip with the whole text.</summary>
-	private const int LongCellText = 24;
+	private const int LongCellText = 16;
 
 	private const float Left = -0.42f;
 
@@ -1079,7 +1079,7 @@ public partial class SsmScreen : MyGuiScreenBase
 			}
 			return "Limits for every block of this type on the grid (docked ships use their own). A block's own limit wins." + offline;
 		case View.Weapons:
-			return "Select an ammo row, type magazines per weapon, Set per weapon: the quota follows the weapon count. Typing a quota in Items & quotas takes over." + offline;
+			return "Pick a row, type magazines per weapon, Set per weapon: the quota follows the weapon count." + offline;
 		case View.Items:
 			return "Pick an item, type an amount: Set quota to keep at least that many (autocraft), Set maximum to disassemble above it." + offline;
 		case View.Blocks:

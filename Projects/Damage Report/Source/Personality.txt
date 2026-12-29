@@ -1,0 +1,21 @@
+# The Surveyor's chat lines (Damage Report), read by Shared/Personality.cs (see Shared/README.md).
+# [key] starts an event, [!key] marks it important (said even on Quiet). One line per thing to say.
+# PLACEHOLDERS: real lines come from the Chat Lines Studio (Gemini workflow, SpaceEngineers-Private\Personality\README.md).
+
+[menu_opened]
+- Survey desk open.
+
+[lined_up]
+- Plan for {grid} taken down. I'll check her against it from now on.
+
+[all_clear]
+- {grid} matches her plan. Nothing missing, nothing damaged.
+
+[damage_found]
+- {grid}: {missing} missing, {damaged} damaged. The list is in the window.
+
+[alignment_lost]
+- The plan doesn't fit {grid} any more. Line her up again with a projector.
+
+[rollcall]
+- Surveyor, present. {command} and I'll tell you what your ship is missing.
