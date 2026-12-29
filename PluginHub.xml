@@ -5,7 +5,7 @@
   <Author>scotlandsyard, modified by DevItBetter</Author>
   <Tooltip>Sacrificial Stockpile Manager with settings shared by the host's faction.</Tooltip>
   <Description>A modified version of scotlandsyard's Sacrificial Stockpile Manager. In a hosted game, the host can share one set of settings with their faction. Turn off the normal Sacrificial Stockpile Manager when this is on.</Description>
-  <Commit>a856445372cf5c992e4d883b5500f873b407265f</Commit>
+  <Commit>3c062854ca5509d85bd9975f13a560092984f0d2</Commit>
   <SourceDirectories>
     <Directory>Projects/Sacrificial Stockpile Manager/Source/</Directory>
     <Directory>Shared/</Directory>
